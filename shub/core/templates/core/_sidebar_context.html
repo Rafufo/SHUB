@@ -1,0 +1,51 @@
+{# Links specific to the current record or section, alongside the shared module menu. #}
+{% if route == 'annual-filing' and allowed|length > 1 and not filing.approval_date %}
+<details class="side-group side-context" open><summary>Schema di bilancio</summary><div class="side-children">
+  {% for choice in allowed %}
+  <a class="nav" href="?year={{ year|stringformat:'s' }}&amp;schema={{ choice }}"{% if schema == choice %} aria-current="true"{% endif %}>{% if choice == 'ABC' %}Modelli A/B/C{% else %}Modello {{ choice }}{% endif %}</a>
+  {% endfor %}
+</div></details>
+{% elif route == 'social-report' and sections %}
+<details class="side-group side-context"><summary>Sezioni del bilancio sociale</summary><div class="side-children">
+  {% for entry in sections %}<a class="nav" href="#sr-{{ entry.key }}" data-section-link>{{ entry.title }}</a>{% endfor %}
+</div></details>
+{% elif route == 'cash-sources' %}
+<details class="side-group side-context" open><summary>Origini contabili</summary><div class="side-children">
+  <a class="nav" href="?tipo=account">Conti delle fatture</a><a class="nav" href="?tipo=gift">Destinazioni donazioni</a>
+  <a class="nav" href="?tipo=award">Contributi</a><a class="nav" href="?tipo=activity">Corsi a pagamento</a>
+</div></details>
+{% elif route == 'heritage' and kinds %}
+<details class="side-group side-context" open><summary>Collezioni</summary><div class="side-children">
+  {% for key,label in kinds.items %}<a class="nav" href="?tipo={{ key }}"{% if key == kind %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+</div></details>
+{% elif route == 'project-funding' %}
+<details class="side-group side-context" open><summary>Progetto selezionato</summary><div class="side-children">
+  <a class="nav" href="{% url 'project-detail' org.pk project.pk %}">{{ project.title }}</a>
+</div></details>
+{% elif route == 'crm-contact' and contact.volunteer_id or route == 'crm-contact' and contact.member_number %}
+<details class="side-group side-context" open><summary>Registri del contatto</summary><div class="side-children">
+  {% if contact.member_number %}<a class="nav" href="{% url 'operations-members' org.pk %}">Libro soci</a>{% endif %}
+  {% if contact.volunteer_id %}<a class="nav" href="/organizations/{{ org.pk }}/volontari/{{ contact.volunteer_id }}/">Registro volontari</a>{% endif %}
+</div></details>
+{% elif route == 'culture-drive' or route == 'culture-wordpress' %}
+<details class="side-group side-context" open><summary>Scheda collegata</summary><div class="side-children">
+  {% if route == 'culture-drive' %}{% url 'heritage-record' org.pk link.record_id as record_url %}
+  {% else %}{% url 'heritage-record' org.pk record.pk as record_url %}{% endif %}
+  <a class="nav" href="{{ record_url }}">Apri scheda Patrimonio</a>
+</div></details>
+{% elif route == 'governance-body' or route == 'governance-change' %}
+<details class="side-group side-context" open><summary>Organo selezionato</summary><div class="side-children">
+  {% if route == 'governance-change' %}<a class="nav" href="{% url 'governance-body' org.pk body.pk %}">{{ body.name }}</a>{% endif %}
+  <a class="nav" href="{% url 'operations-assemblies' org.pk %}?organo={{ body.pk|stringformat:'s' }}">Delibere dell’organo</a>
+  {% if route == 'governance-change' %}<a class="nav" href="https://servizi.lavoro.gov.it/runts/it-it" target="_blank" rel="noopener noreferrer">Portale RUNTS</a>{% endif %}
+</div></details>
+{% elif section == 'adempimenti/sdi/' and request.resolver_match.url_name != 'sdi-channel' and request.organization_membership.role == 'owner' %}
+<details class="side-group side-context" open><summary>Configurazione SdI</summary><div class="side-children">
+  <a class="nav" href="{% url 'sdi-channel' org.pk %}">Canale di trasmissione</a>
+</div></details>
+{% elif route == 'pa-appointments' or route == 'pa-appointment' %}
+<details class="side-group side-context" open><summary>Portali e riferimenti PA</summary><div class="side-children">
+  <a class="nav" href="{{ portal }}" target="_blank" rel="noopener noreferrer">Apri PerlaPA</a>
+  <a class="nav" href="{{ source }}" target="_blank" rel="noopener noreferrer">Indicazioni ANAC</a>
+</div></details>
+{% endif %}

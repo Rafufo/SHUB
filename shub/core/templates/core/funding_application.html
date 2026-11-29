@@ -1,0 +1,30 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Candidatura{% endblock %}
+{% block body %}
+<h1>Candidatura</h1><p>{{ offer.title }} · <a href="{% url 'audience-opportunity' org.pk offer.pk %}">Torna al bando</a> · <a href="{{ offer.source }}" target="_blank" rel="noopener noreferrer">Consulta la fonte</a></p>
+{% if offer.deadline %}<p>Scadenza {{ offer.deadline|date:'d/m/Y' }}{% if not offer.verified_at %} · da verificare{% endif %}</p>{% endif %}
+{% if application %}
+<section class="panel"><h2>Proposta e fascicolo</h2>
+<p>Ente richiedente <strong>{{ org.name }}</strong>{% if contacts.billing_email %} · {{ contacts.billing_email }}{% endif %}{% if contacts.billing_pec %} · {{ contacts.billing_pec }}{% endif %}</p>
+<p><a href="/?ente={{ org.pk }}&amp;vista=practices&amp;fascicolo={{ application.case_id }}">Apri checklist e allegati</a> · {{ application.case.get_status_display }} · <a href="{% url 'culture-agents' org.pk %}?fascicolo={{ application.case_id }}">Verifica gli allegati con l’IA</a></p>
+{% if editable and not application.submitted_on %}
+<form method="post">{% csrf_token %}{{ forms.draft.as_div }}<button name="action" value="draft">Salva proposta</button></form>
+{% else %}<p>{{ application.objective }}</p>{% if application.requested %}<p>Contributo richiesto {{ application.requested|floatformat:'2g' }} €</p>{% endif %}{% endif %}
+</section>
+<section class="panel"><h2>Invio ed esito</h2>
+{% if application.submitted_on %}<p>Trasmessa il {{ application.submitted_on|date:'d/m/Y' }} · {{ application.submission }}</p>
+{% if application.submitted_documents %}<details><summary>Versioni degli allegati alla registrazione dell’invio</summary><ul>{% for file in application.submitted_documents %}<li><a href="/api/organizations/{{ org.pk }}/documents/{{ file.document }}/versions/{{ file.version }}/download/">{{ file.label }}</a></li>{% endfor %}</ul></details>{% endif %}
+{% if application.outcome %}<p>{{ application.get_outcome_display }}{% if application.award_amount %} · {{ application.award_amount|floatformat:'2g' }} € ammessi{% endif %} · <a href="/api/organizations/{{ org.pk }}/documents/{{ application.decision.document_id }}/versions/{{ application.decision_id }}/download/">Scarica atto di esito</a></p>
+{% elif owner %}<form method="post">{% csrf_token %}{{ forms.outcome.as_div }}<button name="action" value="outcome">Registra esito</button></form>{% endif %}
+{% elif owner and application.case.status == 'approved' and application.requested %}
+<p>Trasmetti sul canale indicato dal bando. Registra qui il riferimento ricevuto.</p>
+<form method="post">{% csrf_token %}{{ forms.submit.as_div }}<button name="action" value="submit">Registra trasmissione</button></form>
+{% else %}<p>Completa la proposta e la verifica interna del fascicolo. Il responsabile potrà registrare la trasmissione.</p>{% endif %}
+</section>
+{% if application.outcome == 'awarded' %}<section class="panel"><h2>Progetto e rendiconto</h2>
+{% if application.project_id %}<p><a href="{% url 'project-detail' org.pk application.project_id %}">Apri progetto, budget e rendicontazione</a>. Da lì collega il contributo registrato, le voci di budget e le spese contabilizzate.</p>
+{% elif owner %}<p>Completa il piano del progetto partendo dalla candidatura e dall’importo ammesso.</p><form method="post">{% csrf_token %}{{ forms.project.as_div }}<button name="action" value="project">Crea progetto dalla candidatura</button></form>{% endif %}
+</section>{% endif %}
+{% elif editable %}<section class="panel"><p>Apri la candidatura per predisporre la proposta e il fascicolo con i documenti del bando.</p><form method="post">{% csrf_token %}<button name="action" value="open">Apri candidatura</button></form></section>
+{% else %}<p>Candidatura da aprire.</p>{% endif %}
+{% endblock %}

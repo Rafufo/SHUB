@@ -1,0 +1,26 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Lettura PDF{% endblock %}
+{% block body %}
+<h1>Lettura PDF</h1>
+<p>{{ version.document.title }} · <a href="{% url 'document-download' org.pk version.document_id version.pk %}">{{ version.original_name }}</a></p>
+{% if editable and not readings %}<form data-document-reading-only>
+{% csrf_token %}<input type="hidden" data-document-profile="archive" value="{{ version.pk }}">
+</form>{% endif %}
+{% for job,label,columns,rows in readings %}
+<section class="panel">
+<h2>{{ label }}</h2><p>{{ job.get_status_display }}</p>
+{% if job.status == 'queued' or job.status == 'running' %}<p><a href="{{ request.path }}">Aggiorna stato</a></p>{% endif %}
+{% if job.error %}<p role="alert">{{ job.error }}</p>{% endif %}
+{% if editable and job.status == 'failed' %}<form data-document-reading-only>
+{% csrf_token %}<input type="hidden" data-document-profile="{{ job.profile }}" value="{{ version.pk }}">
+</form>{% endif %}
+{% if job.result.fields %}<div class="table-wrap"><table><thead><tr><th>Campo</th><th>Valore</th><th>Pagina ed evidenza</th></tr></thead>
+<tbody>{% for key, field in job.result.fields.items %}<tr><th>{{ field.label }}</th><td>{{ field.display|default:field.value }}</td><td>Pag. {{ field.page }} · {{ field.quote }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if rows %}<div class="table-wrap"><table><thead><tr>{% for column in columns %}<th>{{ column }}</th>{% endfor %}<th>Pagina</th></tr></thead>
+<tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if job.result.missing %}<p>Da completare: {{ job.result.missing|join:', ' }}.</p>{% endif %}
+{% if job.result.warnings %}<ul>{% for warning in job.result.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+{% if job.result.pages %}<details><summary>Testo letto dal PDF</summary>{% for page in job.result.pages %}<h3>Pagina {{ page.page }}{% if page.origin == 'ocr' %} · OCR{% endif %}</h3><p>{{ page.text }}</p>{% endfor %}</details>{% endif %}
+</section>
+{% empty %}<p>Nessuna lettura disponibile. Avvia la lettura del PDF.</p>{% endfor %}
+{% endblock %}

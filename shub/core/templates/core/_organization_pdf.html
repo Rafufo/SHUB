@@ -1,0 +1,12 @@
+<fieldset>
+  <legend>{{ pdf_label }}</legend>
+  <label>Carica PDF<input type="file" accept=".pdf,application/pdf" data-document-profile="{{ pdf_profile }}"></label>
+  {% if pdf_versions %}
+  <label>Oppure usa un PDF dall’archivio
+    <select data-document-profile="{{ pdf_profile }}">
+      <option value="">Scegli una versione</option>
+      {% for version in pdf_versions %}<option value="{{ version.pk }}">{{ version.document.title }} · {{ version.original_name }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+</fieldset>

@@ -1,0 +1,5 @@
+{% load ui_assets %}<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="{% workspace_asset 'core/workspace.css' %}"><title>{% block title %}Gestione ente{% endblock %} · SHUB</title></head><body>
+{% include 'core/_sidebar.html' with active='operations' %}<div class="shell"><main>
+
+{% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}{% block body %}{% endblock %}
+</main></div></body></html>

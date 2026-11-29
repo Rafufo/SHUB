@@ -1,0 +1,33 @@
+# Documented canonical deployment for CulturaETS (see ARCHITECTURE.md §16).
+# The local dev bootstrap (scripts/dev_bootstrap.sh) mirrors this without Docker.
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpass
+      MARIADB_DATABASE: gazie
+    volumes:
+      - gazie_db:/var/lib/mysql
+      - ../vendor/gazie/setup/install/install_9.13.sql:/docker-entrypoint-initdb.d/00_install_9.13.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    image: php:8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8092:80"
+    volumes:
+      - ../vendor/gazie:/var/www/html
+    # GAzie DB connection is provided via config/config/gconfig.myconf.php
+    # (Host=db, Port=3306, Database=gazie). Adjust for the container network.
+
+  # Future services (added by later tasks): ollama, ocr, worker/scheduler.
+
+volumes:
+  gazie_db:

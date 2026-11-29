@@ -1,0 +1,25 @@
+{% extends 'core/operations_base.html' %}{% load ui_assets %}{% block title %}Inviti al team{% endblock %}{% block body %}
+<div class="section-head"><h1>Inviti al team</h1><a href="../collaboratori/">Collaboratori e ruoli</a></div>
+{% if local_only %}
+<p>Per spedire un invito con un link utilizzabile dai destinatari, apri SHUB dal suo indirizzo online.</p>
+{% if test_address %}<form method="post" action="{% url 'organization-settings' org.pk %}">
+  {% csrf_token %}<button name="action" value="test_mail">Invia email di prova a {{ test_address }}</button>
+</form>{% endif %}
+{% endif %}
+{% if link %}<section class="panel">
+  <h2>{% if sent %}Email di invito accettata dal server di posta{% elif error %}Invito in attesa{% else %}Invito pronto{% endif %}</h2>
+  {% if error %}<p>Per fare un nuovo invio, revoca questo invito dal registro dopo aver controllato la posta in uscita.</p>{% endif %}
+  <p>Il link è valido per sette giorni e si usa una sola volta.</p>
+  <label for="invitation-link">{% if local_only %}Link di prova locale{% else %}Link di invito{% endif %}</label>
+  <input id="invitation-link" readonly value="{{ link }}">
+  <button type="button" class="secondary" id="copy-invitation">Copia link</button>
+  <span role="status" id="invitation-copy-status"></span>
+</section><script src="{% workspace_asset 'core/invitation_link.js' %}" defer></script>{% endif %}
+{% if email_available %}
+<section class="panel"><h2>Nuovo invito</h2><form method="post">{% csrf_token %}{{ form.as_div }}
+<button name="action" value="invite_email">Invia invito</button></form></section>
+{% elif not local_only or not test_address %}
+<p><a href="{% url 'organization-settings' org.pk %}#posta">Apri Posta in uscita</a> per collegare la casella dell’ente.</p>
+{% endif %}
+<section class="panel"><h2>Inviti dell’ente</h2><div class="table-wrap"><table><thead><tr><th>Destinatario</th><th>Ruolo</th><th>Scadenza</th><th>Stato</th></tr></thead><tbody>{% for invite,state in registry %}<tr><td>{{ invite.email }}</td><td>{% if invite.role == 'editor' %}Operatore{% else %}Lettore{% endif %}</td><td>{{ invite.expires|date:'d/m/Y H:i' }}</td><td>{{ state }}{% if state == 'In attesa' %}<form method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ invite.pk }}"><button name="action" value="revoke">Revoca</button></form>{% endif %}</td></tr>{% empty %}<tr><td colspan="4">Nessun invito.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

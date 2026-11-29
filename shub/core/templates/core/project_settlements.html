@@ -1,0 +1,6 @@
+{% for movement in settlements %}
+  <small>
+    {% if movement.kind == 'offset' %}Compensazione con anticipo {{ movement.advance_entry }}{% else %}Pagamento{% endif %}
+    · {{ movement.posted }} · {{ movement.amount|floatformat:'2g' }} € · Prima nota {{ movement.entry_id }}
+  </small>
+{% endfor %}

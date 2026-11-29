@@ -1,0 +1,19 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Pubblicazione WordPress{% endblock %}
+{% block body %}
+
+<h1>Pubblicazione WordPress</h1>
+<section class="panel">
+{% if edition %}
+<h2>{{ edition.data.title }} · Edizione {{ edition.number }}</h2>
+{{ edition.data.description|linebreaks }}
+{% else %}<p>Pubblica prima un’edizione sul portale SHUB con diritti validi.</p>{% endif %}
+{% if not form.profile.field.queryset.exists %}<p>Configura una sorgente WordPress di tipo Articoli in Sincronizzazioni.</p>{% endif %}
+<form method="post">{% csrf_token %}{{ form.as_div }}
+<input type="hidden" name="edition" value="{{ edition.pk|stringformat:'s' }}">
+{% if edition %}<button name="action" value="publish">Pubblica o aggiorna su WordPress</button>{% endif %}
+{% if targets %}<button name="action" value="withdraw">Ritira da WordPress</button>{% endif %}
+</form>
+<ul>{% for target in targets %}<li>{{ target.profile.namespace }} · edizione {{ target.edition.number }} · {{ target.get_state_display }}{% if target.report %} · {{ target.report }}{% endif %}{% if target.remote_url and target.state == 'published' %} · <a href="{{ target.remote_url }}" rel="noopener noreferrer" target="_blank">Apri articolo</a>{% endif %}</li>{% endfor %}</ul>
+</section>
+{% endblock %}

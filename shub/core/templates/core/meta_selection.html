@@ -1,0 +1,16 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Collega profili Meta{% endblock %}
+{% block body %}
+<h1>Scegli i profili da collegare</h1>
+<p>Meta ha autorizzato queste pagine Facebook e questi profili Instagram professionali.</p>
+<form class="panel" method="post" action="{% url 'meta-connect' org.pk %}">
+  {% csrf_token %}
+  {% for profile in profiles %}
+  <label><input type="checkbox" name="profile" value="{{ profile.key }}">
+    {{ profile.title }} · {% if profile.network == 'facebook' %}Pagina Facebook{% else %}Instagram professionale{% endif %}
+  </label>
+  {% endfor %}
+  <button>Collega profili selezionati</button>
+</form>
+<p><a href="{% url 'audience-social' org.pk %}">Torna a Social</a></p>
+{% endblock %}

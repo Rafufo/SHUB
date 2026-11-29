@@ -1,0 +1,15 @@
+{
+  "component": "GAzie",
+  "version": "9.13",
+  "release_date": "2026-04-25",
+  "source": "https://sourceforge.net/projects/gazie/files/gazie/9.13/gazie9.13.zip/download",
+  "upstream_repo": "https://github.com/marcor/gazie",
+  "upstream_repo_note": "GitHub exposes only branch 'master' (rolling); no version tags. 9.13 is a SourceForge release artifact.",
+  "artifact": "gazie9.13.zip",
+  "artifact_bytes": 42984857,
+  "sha256": "d10120692f9c8cc5b352f008bb1d7f9b739b650761a18a1b4a507ff2a3e73729",
+  "retrieved_at": "2026-09-09",
+  "license": "GPL-2.0",
+  "extracted_to": "vendor/gazie",
+  "install_sql": "vendor/gazie/setup/install/install_9.13.sql"
+}

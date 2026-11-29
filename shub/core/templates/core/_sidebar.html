@@ -1,0 +1,54 @@
+{% load workspace_nav ui_assets %}
+{% workspace_groups as sidebar %}
+{% include 'core/_icons.html' %}
+<button class="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Apri menu">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+</button>
+<div class="sidebar-backdrop" hidden></div>
+<aside id="sidebar"{% if dashboard %} data-dashboard{% endif %}{% if org %} data-document-org="{{ org.pk }}"{% endif %}>
+  <a class="brand" href="/">SHUB<span>Cultura ETS</span></a>
+  {% if org %}<p id="sideOrg" class="side-org" title="{{ org.name }}"><i aria-hidden="true">{{ org.name|slice:':2'|upper }}</i><span>{{ org.name }}</span></p>
+  {% elif dashboard %}<p id="sideOrg" class="side-org"><i aria-hidden="true"></i><span></span></p>{% endif %}
+  <nav class="side-nav" aria-label="Navigazione principale">
+    {% if dashboard %}
+    <button type="button" data-view="overview" class="nav" id="deskOverview" hidden><svg aria-hidden="true"><use href="#i-home"/></svg>Scrivania</button>
+    {% else %}
+    <a class="nav" href="/{% if org %}?ente={{ org.pk }}{% endif %}"><svg aria-hidden="true"><use href="#i-home"/></svg>Scrivania</a>
+    {% endif %}
+    {% if org or dashboard %}
+    <div id="sideModules"{% if dashboard %} hidden{% endif %}>
+      <a class="nav" {% if dashboard %}data-path="/organizations/{org}/guida/"{% else %}href="{% url 'organization-guide' org.pk %}"{% endif %}
+         {% if request.resolver_match.url_name == 'organization-guide' %}aria-current="page"{% endif %}>
+        <svg aria-hidden="true"><use href="#i-book"/></svg>Guida d’uso
+      </a>
+      {% for group in sidebar.groups %}
+      <details class="side-group"{% if group.open %} open{% endif %}>
+        <summary><svg aria-hidden="true"><use href="#i-{{ group.icon }}"/></svg>{{ group.label }}</summary>
+        <div class="side-children">
+          {% for link in group.links %}
+          {% if dashboard and link.view %}
+          <button type="button" class="nav" data-view="{{ link.view }}">{{ link.title }}</button>
+          {% else %}
+          <a class="nav{% if link.current %} active{% endif %}"
+             {% if dashboard %}data-path="{{ link.href }}"{% if link.restricted %} data-owner-only{% endif %}{% else %}href="{{ link.href }}"{% endif %}
+             {% if link.current %}aria-current="page"{% endif %}{% if link.fragment %} data-section-link{% endif %}>{{ link.title }}</a>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </details>
+      {% endfor %}
+      {% if org %}{% include 'core/_sidebar_context.html' with section=sidebar.path route=request.resolver_match.url_name %}{% endif %}
+    </div>
+    {% endif %}
+  </nav>
+  <div class="side-bottom">
+    {% if dashboard %}
+    <button type="button" id="switchOrg" class="nav" hidden><svg aria-hidden="true"><use href="#i-swap"/></svg>Cambia organizzazione</button>
+    <button type="button" id="logout" class="nav" hidden><svg aria-hidden="true"><use href="#i-logout"/></svg>Esci</button>
+    {% elif org %}
+    <a class="nav" href="/"><svg aria-hidden="true"><use href="#i-swap"/></svg>Cambia organizzazione</a>
+    {% endif %}
+  </div>
+</aside>
+<script src="{% workspace_asset 'core/sidebar.js' %}" defer></script>
+{% if org %}<script src="{% workspace_asset 'core/document_reading.js' %}" defer></script>{% endif %}

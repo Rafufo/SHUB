@@ -1,0 +1,26 @@
+-- CulturaETS migration 0027 — events/activities (optionally an activity of a project).
+CREATE TABLE IF NOT EXISTS `ct_events` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `org_id` INT NOT NULL,
+  `project_id` INT NULL,
+  `title` VARCHAR(255) NOT NULL,
+  `start_date` DATE NOT NULL,
+  `end_date` DATE NULL,
+  `location` VARCHAR(255) NULL,
+  `capacity` INT NULL,
+  `planned_participants` INT NULL,
+  `actual_participants` INT NULL,
+  `first_time` INT NULL,
+  `returning` INT NULL,
+  `local_participants` INT NULL,
+  `cost` DECIMAL(13,2) NULL,
+  `revenue` DECIMAL(13,2) NULL,
+  `staff_count` INT NULL,
+  `volunteers_count` INT NULL,
+  `notes` TEXT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ct_events_org` (`org_id`, `start_date`),
+  KEY `idx_ct_events_project` (`org_id`, `project_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

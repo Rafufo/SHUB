@@ -1,0 +1,32 @@
+{% load ui_assets %}<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Riconciliazione · SHUB</title><link rel="stylesheet" href="{% workspace_asset 'core/workspace.css' %}"><style>nav a{display:block}.report{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.6rem;border-bottom:1px solid #ddd}form button{margin-top:.5rem}</style></head><body>{% include 'core/_sidebar.html' with active='tesoreria' %}<div class="shell"><main><h1>Riconciliazione bancaria</h1>
+<form method="get"><label>Conto dell’estratto<select name="account">{% for a in accounts %}<option value="{{ a.codice|stringformat:'s' }}" {% if code == a.codice|stringformat:'s' %}selected{% endif %}>{{ a.descri }}</option>{% endfor %}</select></label><button>Apri conto</button></form>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if writable %}<details class="panel"><summary>Importa estratto conto CSV</summary><p>Usa un file UTF-8 con queste intestazioni, separate da punto e virgola.</p><code>riferimento;data;importo;descrizione</code><p>Inserisci un riferimento stabile per ogni movimento, la data in formato AAAA-MM-GG e un importo negativo per le uscite.</p><form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="account" value="{{ code }}"><input type="hidden" name="action" value="import"><label>Estratto conto<input type="file" accept=".csv,text/csv" required name="file"></label><button>Importa movimenti</button></form></details>{% endif %}
+{% if writable %}<details class="panel"><summary>Leggi estratto conto PDF</summary>
+<p>Per importare un movimento il PDF deve riportare riferimento, data contabile, causale e importo con segno esplicito.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="account" value="{{ code }}">
+<input type="hidden" name="reading_id" data-document-reading-id>
+<label>Estratto conto PDF<input type="file" accept=".pdf,application/pdf" data-document-profile="statement"></label>
+<button name="action" value="import_pdf" data-document-confirm disabled hidden>Importa i movimenti verificati</button></form></details>{% endif %}
+{% if selected and not selected.journal_line %}<section class="panel" id="confronto"><h2>Confronta {{ selected.reference }}</h2><p>{{ selected.description }} · {{ selected.booked|date:'d/m/Y' }} · {{ selected.amount|floatformat:2 }} €{% if selected.source_pdf_id %} · <a href="{% url 'document-reading' org.pk selected.source_pdf_id %}">Lettura PDF di origine</a>{% endif %}</p><p>{% if net %}Seleziona gli incassi lordi e gli addebiti che corrispondono alle commissioni del prospetto bancario.{% else %}Seleziona una o più scritture dello stesso segno.{% endif %} Il totale deve coincidere con il movimento bancario. Sono visibili le registrazioni entro sette giorni dalla data bancaria.</p>
+{% if selected.amount > 0 %}<p>{% if net %}<a href="?account={{ code }}&amp;line={{ selected.pk|stringformat:'s' }}#confronto">Torna agli incassi dello stesso segno</a>{% else %}<a href="?account={{ code }}&amp;line={{ selected.pk|stringformat:'s' }}&amp;mode=net#confronto">Abbina incasso lordo e commissioni</a>{% endif %}</p>{% endif %}
+<form method="post" id="matchForm" data-target="{{ selected.amount|stringformat:'s' }}">{% csrf_token %}<input type="hidden" name="account" value="{{ code }}"><input type="hidden" name="line" value="{{ selected.pk|stringformat:'s' }}"><input type="hidden" name="action" value="match">{% if net %}<input type="hidden" name="mode" value="net">{% endif %}{% for r in candidates %}<p><label><input type="checkbox" data-amount="{{ r.signed|stringformat:'s' }}" name="journal_line" value="{{ r.id_rig|stringformat:'s' }}">{{ r.signed|floatformat:2 }} € · {{ r.descri }}</label> <a href="../../contabilita/?start={{ r.datreg }}&amp;end={{ r.datreg }}&amp;account={{ code }}&amp;entry={{ r.id_tes|stringformat:'s' }}#scrittura">Prima nota {{ r.id_tes|stringformat:'s' }}</a> · {{ r.datreg }}</p>{% empty %}<p>Nessuna scrittura compatibile.</p>{% endfor %}{% if writable and candidates %}<p aria-live="polite" id="matchTotal"></p><button>Conferma abbinamento</button>{% endif %}</form></section>{% endif %}
+<section class="panel report"><h2>Movimenti dell’estratto conto</h2><table><thead><tr><th>Data</th><th>Riferimento</th><th>Descrizione</th><th>Importo €</th><th>Abbinamento</th></tr></thead><tbody>{% for i in items %}<tr><td>{{ i.booked|date:'d/m/Y' }}</td><td>{{ i.reference }}</td><td>{{ i.description }}</td><td>{{ i.amount|floatformat:2 }}</td><td>{% if i.journal_line %}{% for part in i.parts.all %}Prima nota {{ part.journal_entry|stringformat:'s' }}{% if not forloop.last %}, {% endif %}{% endfor %} · {{ i.matched_by }}{% if writable %}<form method="post">{% csrf_token %}<input type="hidden" name="account" value="{{ code }}"><input type="hidden" name="action" value="undo"><input type="hidden" name="line" value="{{ i.pk|stringformat:'s' }}"><input type="hidden" name="journal_line" value="{{ i.journal_line|stringformat:'s' }}"><button>Rimuovi abbinamento</button></form>{% endif %}{% else %}<a href="?account={{ code }}&amp;line={{ i.pk|stringformat:'s' }}#confronto">Confronta scritture</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">Nessun movimento importato per questo conto.</td></tr>{% endfor %}</tbody></table></section></main></div><script>
+const form=document.getElementById('matchForm'), total=document.getElementById('matchTotal');
+if(form && total){
+ const money=cents=>(cents/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+ function update(){
+  const target=Math.round(Number(form.dataset.target)*100);
+  let incoming=0,outgoing=0;
+  for(const input of form.querySelectorAll('input:checked')){
+   const cents=Math.round(Number(input.dataset.amount)*100);
+   if(cents>0)incoming+=cents;else outgoing-=cents;
+  }
+  const sum=incoming-outgoing;
+  const net=form.elements.mode?.value==='net';
+  total.textContent=(net?'Lordo '+money(incoming)+' · Commissioni '+money(outgoing)+' · Netto ':'Selezionato ')+money(sum)+' · Differenza '+money(target-sum);
+  form.querySelector('button').disabled=sum!==target || (net && !outgoing);
+ }
+ form.addEventListener('change',update);update();
+}
+</script></body></html>

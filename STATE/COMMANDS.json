@@ -1,0 +1,18 @@
+{
+  "discovered": true,
+  "notes": "GAzie 9.13 ships no test suite; no phpunit/phpstan/npm project exists yet. Only PHP lint is available now. Other commands stay null until later tasks introduce the test tooling (phpunit for unit/integration, phpstan for static, an npm frontend build, and AI/OCR smoke).",
+  "unit": "bash scripts/run_tests.sh",
+  "integration": null,
+  "full": "bash scripts/run_tests.sh && bash scripts/lint_php.sh",
+  "lint": "bash scripts/lint_php.sh",
+  "static": null,
+  "frontend": null,
+  "smoke_ai": null,
+  "tools": {
+    "php": "~/php-8.4/php.exe (8.4.25)",
+    "mysqld": "/c/Program Files/MySQL/MySQL Server 8.4/bin/mysqld.exe (8.4.9)",
+    "composer": "~/php-8.4/composer.phar",
+    "node": "winget OpenJS.NodeJS.22",
+    "npm": "winget OpenJS.NodeJS.22"
+  }
+}

@@ -1,0 +1,27 @@
+{% load ui_assets %}<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fascicolo RUNTS · SHUB</title><link rel="stylesheet" href="{% workspace_asset 'core/workspace.css' %}"></head><body>
+{% include 'core/_sidebar.html' with active='bilancio' %}<div class="shell">
+<main>
+
+<h1>Fascicolo RUNTS {{ year|stringformat:'s' }}</h1>
+<p>Bilancio approvato il {{ filing.approval_date|date:'d/m/Y' }}. Termine ordinario del deposito {{ deadline|date:'d/m/Y' }}.</p>
+{% if error %}<p class="warning" role="alert">{{ error }} <a href="?year={{ year|stringformat:'s' }}">Ricarica fascicolo</a></p>{% endif %}
+{% if filing.filing_date %}<p class="warning" role="status">Deposito registrato il {{ filing.filing_date|date:'d/m/Y' }} · {{ filing.protocol }}.</p>{% endif %}
+<section class="panel"><h2>Documenti e deposito</h2>
+<ol><li>Prepara il fascicolo con il bilancio approvato, la delibera e gli allegati applicabili.</li>
+<li>Chi è abilitato accede al portale e apre una pratica <strong>Deposito Bilancio</strong>. Nello ZIP, l’indice indica la classe dei singoli PDF da trasferire. Verifica il profilo PDF/A e sottoscrivi secondo le richieste del portale.</li>
+<li>Conserva il protocollo e la ricevuta del portale, poi registra l’esito per la versione effettivamente depositata.</li></ol>
+<p><a href="{{ portal }}" target="_blank" rel="noopener noreferrer">Apri il RUNTS ↗</a> · <a href="{{ manual }}" target="_blank" rel="noopener noreferrer">Manuale del portale ↗</a></p>
+{% if owner and not filing.filing_date %}<details{% if action == 'package' or not packages %} open{% endif %}><summary>Prepara i documenti da depositare</summary>
+<p>Seleziona eventuali allegati già archiviati per questo ente. Il bilancio sociale approvato viene incluso quando disponibile.</p>
+<form method="post" id="runts-package">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">{{ package_form.as_div }}<button name="action" value="package">Prepara fascicolo ZIP</button></form></details>{% endif %}</section>
+<section class="panel"><h2>Versioni del fascicolo</h2>
+{% for package in packages %}<details{% if forloop.first %} open{% endif %}><summary>Versione {{ package.pk|stringformat:'s' }} · {{ package.created_at|date:'d/m/Y H:i' }}</summary>
+<p><a href="?year={{ year|stringformat:'s' }}&amp;zip={{ package.pk|stringformat:'s' }}">Scarica i documenti del fascicolo</a></p><ul>{% for item in package.manifest.files %}<li>{{ item.type }} · {{ item.name }}{% if not item.portal %} · Copia per l’ente{% endif %}</li>{% endfor %}</ul></details>
+{% empty %}<p>Nessuna versione preparata.</p>{% endfor %}
+{% if owner and packages and not filing.filing_date %}<details{% if action == 'outcome' %} open{% endif %}><summary>Registra ricevuta o richiesta di integrazione</summary>
+<form method="post" enctype="multipart/form-data" id="runts-outcome">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">
+<label>Versione effettivamente inviata<select name="package" required><option value="">Scegli</option>{% for package in packages %}<option value="{{ package.pk|stringformat:'s' }}"{% if request.POST.package == package.pk|stringformat:'s' %} selected{% endif %}>{{ package.pk }} · {{ package.created_at|date:'d/m/Y H:i' }}</option>{% endfor %}</select></label>
+{{ outcome_form.as_div }}<button name="action" value="outcome">Registra esito</button></form></details>{% endif %}</section>
+<section class="panel"><h2>Storico degli esiti</h2><ul>{% for event in events %}<li>{{ event.effective_on|date:'d/m/Y' }} · {% if event.outcome == 'deposited' %}Deposito eseguito{% else %}Respinto o da integrare{% endif %} · {{ event.protocol }} · Versione {{ event.package_id }}{% if event.note %} · {{ event.note }}{% endif %} · <a href="?year={{ year|stringformat:'s' }}&amp;ricevuta={{ event.pk|stringformat:'s' }}">Scarica ricevuta</a></li>{% empty %}<li>Nessun esito registrato.</li>{% endfor %}</ul></section>
+</main></div></body></html>

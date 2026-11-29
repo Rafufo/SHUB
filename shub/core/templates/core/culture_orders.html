@@ -1,0 +1,23 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Ordini WooCommerce{% endblock %}
+{% block body %}
+
+{% if order %}
+<h1>Ordine {{ order.number }}</h1>
+<section class="panel"><p>{{ order.store }} · {{ order.state }} · {{ order.total }} {{ order.currency }}</p>
+<p>Cliente {% if order.contact %}<a href="{% url 'crm-contact' org.pk order.contact.pk %}">{{ order.contact.name }}</a>{% else %}{{ order.snapshot.name|default:'Da associare' }}{% endif %}</p>
+<div class="table-wrap"><table><thead><tr><th>Prodotto</th><th>SKU</th><th>Quantità</th><th>Totale riga</th></tr></thead><tbody>
+{% for line in order.snapshot.lines %}<tr><td>{{ line.name }}</td><td>{{ line.sku }}</td><td>{{ line.quantity }}</td><td>{{ line.total }} {{ order.currency }}</td></tr>{% endfor %}</tbody></table></div>
+{% if order.snapshot.refunds %}<h2>Rimborsi dal negozio</h2><ul>{% for refund in order.snapshot.refunds %}<li>{{ refund.total }} {{ order.currency }} · {{ refund.reason }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% else %}
+<h1>Ordini WooCommerce</h1>
+<section class="panel">
+<form method="get" class="subnav"><label>Numero o cliente<input name="q" value="{{ q }}" maxlength="100"></label>{% if contact %}<input type="hidden" name="contact" value="{{ contact }}">{% endif %}<button>Cerca</button></form>
+<div class="table-wrap"><table><thead><tr><th>Ordine</th><th>Aggiornato</th><th>Cliente</th><th>Stato</th><th>Totale</th></tr></thead><tbody>
+{% for entry in page %}<tr><td><a href="{% url 'culture-order' org.pk entry.pk %}">{{ entry.number }}</a><small>{{ entry.store }}</small></td><td>{{ entry.modified|date:'d/m/Y H:i' }}</td><td>{{ entry.contact.name|default:entry.snapshot.name }}</td><td>{{ entry.state }}</td><td>{{ entry.total }} {{ entry.currency }}</td></tr>{% empty %}<tr><td colspan="5">Nessun ordine corrispondente.</td></tr>{% endfor %}</tbody></table></div>
+{% if page.has_previous %}<a href="?q={{ q|urlencode }}&amp;contact={{ contact|default:''|urlencode }}&amp;page={{ page.previous_page_number|stringformat:'s' }}">Precedente</a>{% endif %}
+{% if page.has_next %}<a href="?q={{ q|urlencode }}&amp;contact={{ contact|default:''|urlencode }}&amp;page={{ page.next_page_number|stringformat:'s' }}">Successiva</a>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

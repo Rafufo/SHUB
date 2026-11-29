@@ -1,0 +1,10 @@
+<h1>{{ org.name }}</h1>
+<h2>Bilancio sociale · esercizio {{ year|stringformat:'s' }}</h2>
+<p>Redatto secondo le linee guida dell’art. 14 del D.Lgs. 117/2017 adottate con DM 4 luglio 2019. Le voci non esposte sono accompagnate dalla motivazione dell’omissione.</p>
+{% if approval %}<p><b>Approvato</b> il {{ approval.meeting|date:'d/m/Y' }} da {{ approval.body }} · {{ approval.reference }}.</p>{% if approval.note %}<p>{{ approval.note|linebreaksbr }}</p>{% endif %}<p>Testo approvato corrispondente al PDF con identificativo SHA-256<br>{{ approval.draft_sha256 }}</p>{% else %}<p><b>Documento da sottoporre all’approvazione dell’organo competente</b> · generato il {{ generated|date:'d/m/Y H:i' }}.</p>{% endif %}
+{% for section in sections %}
+<h2>{{ section.title }}</h2>
+{% for item in section.items %}<h3>{{ item.label }}</h3>{% if item.na %}<p><i>Informazione non esposta: {{ item.reason }}</i></p>{% else %}<p>{{ item.text|linebreaksbr }}</p>{% endif %}{% endfor %}
+{% if section.facts %}<p><b>Dati registrati in piattaforma</b></p><table border="1" cellpadding="4"><tr><th width="30%"><b>Voce</b></th><th width="35%"><b>Valore</b></th><th width="35%"><b>Fonte e perimetro</b></th></tr>{% for f in section.facts %}<tr><td width="30%">{{ f.label }}</td><td width="35%">{{ f.value }}</td><td width="35%">{{ f.source }}</td></tr>{% endfor %}</table>{% endif %}
+{% endfor %}
+<p>Fonte normativa: {{ source_title }}. Il deposito presso il RUNTS e la pubblicazione sul sito dell’ente sono registrati separatamente.</p>

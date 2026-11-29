@@ -1,0 +1,12 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Canale SdI{% endblock %}
+{% block body %}
+
+<h1>Canale di invio SdI</h1>
+<section class="panel">
+<p><strong>A-Cube</strong> usa l’abbonamento dell’ente e aggiorna le notifiche via API. In Sandbox usa fatture di prova: gli esiti restano nello storico di collaudo.</p>
+<p><strong>PEC</strong> usa una casella PEC già attiva, senza abbonamento SdI aggiuntivo. Associa l’XML della ricevuta al tentativo quando arriva.</p>
+<p>Le credenziali dei due canali si configurano nel servizio SHUB. Il portale Fatture e Corrispettivi resta disponibile per l’invio assistito.</p>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button>Salva il canale dell’ente</button></form>
+</section>
+{% endblock %}

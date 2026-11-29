@@ -1,0 +1,38 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Connettori e importazioni{% endblock %}
+{% block body %}
+
+<h1>Connettori e importazioni</h1>
+{% if batch %}
+<section class="panel">
+<h2>{{ batch.get_provider_display }}</h2><p>{{ batch.namespace }} · {{ batch.get_status_display }} · {{ batch.created|date:'d/m/Y H:i' }}</p>
+{% if batch.status == 'preview' %}
+<p>{{ proposals|length }} elementi · {{ counts.conflict|default:0 }} da verificare</p>
+<div class="table-wrap"><table><thead><tr><th>Elemento della sorgente</th><th>Operazione</th><th>Corrispondenza</th></tr></thead><tbody>
+{% for item in proposals %}<tr><td>{% if item.row.data.name %}{{ item.row.data.name }}{% else %}{{ item.row.data.title }}{% endif %}<small>{{ item.row.id }}</small>{% if item.row.data.email %}<small>{{ item.row.data.email }}</small>{% endif %}{% if item.row.url %}<a href="{{ item.row.url }}" target="_blank" rel="noopener noreferrer">Apri origine</a>{% endif %}</td>
+<td>{{ item.label }}{% if item.reason %}<small>{{ item.reason }}</small>{% endif %}</td><td>{% if item.target %}
+{% if item.row.data.name %}<a href="{% url 'crm-contact' org.pk item.target.pk %}">{{ item.target.name }}</a>
+{% else %}<a href="{% url 'heritage-record' org.pk item.target.pk %}">{{ item.target.title }}</a>{% endif %}{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+<form method="post" class="subnav">{% csrf_token %}{% if not error %}<button name="action" value="apply">Conferma importazione</button>{% endif %}<button name="action" value="discard">Scarta anteprima</button></form>
+{% elif batch.status == 'applied' %}
+<ul>{% for label,count in summary %}<li>{{ label }} · {{ count }}</li>{% endfor %}</ul>
+{% endif %}
+{% if batch.continuation %}<p><a href="{% url 'connectors' org.pk %}?continua={{ batch.pk }}">Leggi la pagina successiva</a></p>{% endif %}
+</section>
+{% else %}
+<p>Leggi una sorgente e verifica l’anteprima prima di acquisire dati nel CRM o nel catalogo.</p>
+{% for key,label,source_form in options %}
+<details class="panel" {% if key == provider %}open{% endif %}><summary>{{ label }}</summary>
+<div>
+{% if key == 'drive' %}<p>Legge i file direttamente nella cartella indicata e conserva il link all’originale. Usa un token Google OAuth di sola lettura dei metadati.</p>{% endif %}
+{% if key == 'contacts' %}<p>Intestazioni compatibili: id, nome, email, telefono, codice_fiscale, tipo. È sufficiente id o email come riferimento stabile.</p>{% endif %}
+{% if key == 'libib' %}<p>Acquisisce il CSV della collezione come bozze nel catalogo Patrimonio.</p>{% endif %}
+{% if key == 'woo' %}<p>Usa la chiave e il segreto REST di sola lettura. I clienti diventano contatti; l’acquisizione non attribuisce consensi.</p>{% endif %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="provider" value="{{ key }}">
+{{ source_form.as_div }}<button name="action" value="read">Prepara anteprima</button></form></div></details>
+{% endfor %}
+<section class="panel"><h2>Storico dei lotti</h2>
+<ul>{% for item in batches %}<li><a href="{% url 'connector-batch' org.pk item.pk %}">{{ item.get_provider_display }} · {{ item.namespace }}</a> · {{ item.created|date:'d/m/Y H:i' }} · {{ item.get_status_display }}</li>{% empty %}<li>Nessun lotto registrato.</li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

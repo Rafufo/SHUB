@@ -1,0 +1,54 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Bandi e lead{% endblock %}
+{% block body %}
+
+<h1>Bandi e lead</h1>
+{% if item %}
+<section class="panel"><h2>{{ item.title }}</h2>
+<p>{{ item.get_kind_display }} · {{ item.get_stage_display }} · {{ item.origin }}</p>
+<p>{{ item.description }}</p>
+<p><a href="{{ item.source }}" rel="noopener noreferrer" target="_blank">Apri la fonte</a></p>
+{% if item.kind == 'funding' %}<p><a href="{% url 'funding-application' org.pk item.pk %}">Candidatura e progetto</a></p>{% endif %}
+{% if item.deadline %}<p>Scadenza {{ item.deadline|date:'d/m/Y' }}{% if item.verified_at %} · verificata il {{ item.verified_at|date:'d/m/Y H:i' }}{% endif %}</p>{% endif %}
+{% if item.contact %}<p><a href="{% url 'crm-contact' org.pk item.contact_id %}">Apri {{ item.contact.name }} nel CRM</a></p>{% endif %}
+{% if editable %}<form method="post">{% csrf_token %}{{ item_form.as_div }}
+<button name="action" value="update">Aggiorna opportunità</button>
+{% if item.kind == 'leads' %}<button name="action" value="adopt">Collega o crea anagrafica CRM</button>{% endif %}</form>{% endif %}
+</section>
+{% elif job %}
+<section class="panel"><h2>{{ job.get_kind_display }} · {{ job.parameters.topic }}</h2>
+<p>{{ job.get_status_display }}{% if job.parameters.territory %} · {{ job.parameters.territory }}{% endif %}</p>
+{% if job.status == 'queued' or job.status == 'running' %}<a href="{{ request.path }}">Aggiorna stato</a>{% endif %}
+{% if job.error %}<p role="alert">{{ job.error }}</p>{% endif %}
+{% if job.status == 'failed' and editable %}<form method="post">{% csrf_token %}<button name="action" value="retry">Riprova</button></form>{% endif %}
+{% if job.status == 'done' %}
+{% if job.kind == 'funding' and editable %}<form method="post">{% csrf_token %}<button name="action" value="rerun">Ripeti ricerca</button></form>{% endif %}
+{% if stale_funding %}
+<p>Ripeti la ricerca per aggiornare i risultati con il filtro per tema, territorio e scadenza.</p>
+{% else %}
+{% for note in job.result.notes %}<p>{{ note }}</p>{% endfor %}
+{% for result in job.result.rows %}
+<article class="panel"><h3>{{ result.title }}</h3>
+<p>{{ result.origin }}{% if result.verified %} · Scadenza {{ result.deadline }} · Aperto alla consultazione{% elif job.kind == 'funding' %} · Scadenza indicata {{ result.deadline }} · Da verificare sul bando{% endif %}</p>
+<p>{{ result.excerpt }}</p>
+{% if result.audience %}<p>Destinatari indicati {{ result.audience }}</p>{% endif %}
+{% if result.reason %}<p>{{ result.reason }}</p>{% endif %}
+<a href="{{ result.url }}" rel="noopener noreferrer" target="_blank">Apri la fonte</a>
+{% if editable %}<form method="post">{% csrf_token %}<input type="hidden" name="key" value="{{ result.key }}"><button name="action" value="save">Salva opportunità</button></form>{% endif %}
+</article>
+{% empty %}<p>{% if job.kind == 'funding' %}Nessun bando aperto corrispondente nelle fonti consultate.{% else %}Nessuna fonte corrispondente. Prova parole chiave diverse.{% endif %}</p>{% endfor %}
+{% endif %}
+{% endif %}
+</section>
+{% elif editable %}
+<section class="panel"><h2>Nuova ricerca</h2><form method="post">{% csrf_token %}{{ form.as_div }}<button name="action" value="search">Avvia ricerca</button></form></section>
+{% endif %}
+{% if not item and not job %}
+<section class="panel"><h2>Opportunità salvate</h2><ul>{% for entry in items %}
+<li><a href="{% url 'audience-opportunity' org.pk entry.pk %}">{{ entry.title }}</a> · {{ entry.get_stage_display }}{% if entry.deadline %} · {{ entry.deadline|date:'d/m/Y' }}{% endif %}</li>
+{% empty %}<li>Nessuna opportunità salvata.</li>{% endfor %}</ul></section>
+<section class="panel"><h2>Ricerche recenti</h2><ul>{% for entry in jobs %}
+<li><a href="{% url 'audience-research-job' org.pk entry.pk %}">{{ entry.get_kind_display }} · {{ entry.parameters.topic }}</a> · {{ entry.get_status_display }}</li>
+{% empty %}<li>Nessuna ricerca avviata.</li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

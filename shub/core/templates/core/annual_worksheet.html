@@ -1,0 +1,54 @@
+{% if issues %}<section class="panel"><h3>Controlli da completare</h3><ul>{% for item in issues %}<li>{{ item }}</li>{% endfor %}</ul></section>{% endif %}
+<details class="panel"{% if issues %} open{% endif %}>
+  <summary>Associa conti e movimenti alle voci del bilancio</summary>
+  <p>Ogni associazione vale per l’origine indicata in entrambi gli esercizi mostrati. L’importo proviene dalla contabilità. Nel Modello D puoi usare la stessa voce dell’operazione originaria anche per il suo storno.</p>
+  <div class="table-wrap"><table><thead><tr><th>Origine</th><th>{{ year|stringformat:'s' }}</th><th>{{ previous|stringformat:'s' }}</th><th>Voce di bilancio</th></tr></thead>
+  <tbody>{% for row in mappings.values %}<tr><td>{{ row.label }}</td><td>{{ row.amounts.0|floatformat:'2g' }}</td><td>{{ row.amounts.1|floatformat:'2g' }}</td><td>
+    {% if owner %}<form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ digest }}"><input type="hidden" name="key" value="{{ row.key }}">
+    <select name="target" aria-label="Voce per {{ row.label }}" required><option value="">Scegli una voce</option>{% for code,label in row.options %}<option value="{{ code }}"{% if row.target == code %} selected{% endif %}>{{ code }} · {{ label }}</option>{% endfor %}</select>
+    <button name="action" value="map">Salva associazione</button></form>{% else %}{{ row.target|default:'Da classificare' }}{% endif %}
+  </td></tr>{% empty %}<tr><td colspan="4">Nessuna origine da associare.</td></tr>{% endfor %}</tbody></table></div>
+</details>
+<details class="panel"{% if detail_query %} open{% endif %}>
+  <summary>Classifica o ripartisci una singola riga</summary>
+  <form method="get"><input type="hidden" name="year" value="{{ year|stringformat:'s' }}"><input type="hidden" name="schema" value="{{ schema }}"><label>Prima nota, data o descrizione<input name="movimento" value="{{ detail_query }}" maxlength="120" required></label><button>Cerca movimento</button></form>
+  {% if detail_count > 30 %}<p>Mostrate 30 righe su {{ detail_count }}. Restringi la ricerca con la data o il numero di prima nota.</p>{% endif %}
+  {% for row in detail_page %}<article><h4>{{ row.label }}</h4><p>Importo {{ row.net|floatformat:'2g' }} € · Voce del gruppo {{ row.target|default:'da classificare' }}</p>
+  {% if owner %}<form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ digest }}"><input type="hidden" name="key" value="{{ row.key }}">
+  <label>Prima voce<select name="target"><option value="">Usa la voce del gruppo</option>{% for code,label in row.options %}<option value="{{ code }}"{% if row.first.0 == code %} selected{% endif %}>{{ code }} · {{ label }}</option>{% endfor %}</select></label>
+  <label>Seconda voce facoltativa<select name="secondary"><option value="">Intero importo nella prima voce</option>{% for code,label in row.options %}<option value="{{ code }}"{% if row.second.0 == code %} selected{% endif %}>{{ code }} · {{ label }}</option>{% endfor %}</select></label>
+  <label>Importo della prima quota, se ripartito<input name="amount" type="number" min="0.01" step="0.01" value="{{ row.first.1 }}"></label><button name="action" value="detail">Salva riga</button></form>
+  {% else %}{% if row.first %}<p>{{ row.first.0 }} · {{ row.first.1|floatformat:'2g' }} €{% if row.second %} / {{ row.second.0 }} · {{ row.second.1|floatformat:'2g' }} €{% endif %}</p>{% endif %}{% endif %}</article>
+  {% empty %}{% if detail_query %}<p>Nessuna riga corrispondente.</p>{% endif %}{% endfor %}
+</details>
+{% if schema == 'ABC' %}
+<details class="panel"><summary>Modello A · Voci patrimoniali e scadenze</summary>
+  {% for table in balances %}<h3>{{ table.title }}</h3><div class="table-wrap"><table>
+  <thead><tr><th>Voce</th><th>{{ year|stringformat:'s' }}</th><th>{{ previous|stringformat:'s' }}</th><th>Importi per scadenza</th></tr></thead>
+  <tbody>{% for part in table.sections %}{% for entry in part.entries %}{% if entry.values.0 or entry.values.1 %}
+  <tr><td>{{ entry.code }} · {{ entry.label }}</td><td>{{ entry.values.0|floatformat:'2g' }}</td><td>{{ entry.values.1|floatformat:'2g' }}</td><td>
+  {% if entry.disclose %}{{ entry.term_label }}{% if owner %}<form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ digest }}"><input type="hidden" name="key" value="{{ entry.code }}">
+  <label>{{ year|stringformat:'s' }}<input type="number" name="current" min="0" step="0.01" required value="{{ entry.terms.0 }}"></label>
+  <label>{{ previous|stringformat:'s' }}<input type="number" name="previous" min="0" step="0.01" required value="{{ entry.terms.1 }}"></label><button name="action" value="maturity">Salva scadenze</button></form>
+  {% else %}<small>{{ entry.terms.0|floatformat:'2g' }} / {{ entry.terms.1|floatformat:'2g' }}</small>{% endif %}{% endif %}</td></tr>
+  {% endif %}{% endfor %}{% endfor %}
+  <tr><th>Totale</th><td>{{ table.total.0|floatformat:'2g' }}</td><td>{{ table.total.1|floatformat:'2g' }}</td><td></td></tr></tbody></table></div>{% endfor %}
+</details>
+<details class="panel"><summary>Modello C · Relazione di missione</summary>
+  {% if owner %}<form method="post" class="filing-form">{% csrf_token %}<input type="hidden" name="revision" value="{{ digest }}">
+  <p>Completa le sezioni applicabili e indica il motivo per quelle non pertinenti.</p>
+  {% for index,title,prompt,body,facts in mission_items %}<label for="mission_{{ index }}">{{ index }}. {{ title }}</label><small>{{ prompt }}</small>{% if facts %}<ul>{% for fact in facts %}<li>{{ fact }}</li>{% endfor %}</ul>{% endif %}<textarea id="mission_{{ index }}" name="mission_{{ index }}" rows="3" maxlength="8000">{{ body }}</textarea>{% endfor %}
+  <button name="action" value="mission">Salva relazione di missione</button></form>
+  {% else %}{% for index,title,prompt,body,facts in mission_items %}<h4>{{ index }}. {{ title }}</h4><p>{{ body|default:'Da completare'|linebreaksbr }}</p>{% for fact in facts %}<p>{{ fact }}</p>{% endfor %}{% endfor %}{% endif %}
+</details>
+{% endif %}
+{% if owner %}<details class="panel"><summary>Costi e proventi figurativi facoltativi</summary>
+  <form method="post" class="filing-form">{% csrf_token %}<input type="hidden" name="revision" value="{{ digest }}">
+  {% for index,label,pair in figures %}<fieldset><legend>{{ label }}</legend>
+    <label>{{ year|stringformat:'s' }}<input type="number" name="figure_{{ index }}_0" min="0" step="0.01" value="{{ pair.0 }}"></label>
+    <label>{{ previous|stringformat:'s' }}<input type="number" name="figure_{{ index }}_1" min="0" step="0.01" value="{{ pair.1 }}"></label>
+  </fieldset>{% endfor %}<label>Criterio di valorizzazione<textarea name="figure_reason" rows="3" maxlength="4000">{{ disclosures.figure_reason }}</textarea></label>
+  <button name="action" value="figurative">Salva valori figurativi</button></form>
+</details>{% endif %}
+<section class="panel"><h3>Quadratura del risultato</h3><div class="table-wrap"><table><thead><tr><th>Voce</th><th>{{ year|stringformat:'s' }}</th><th>{{ previous|stringformat:'s' }}</th></tr></thead>
+<tbody>{% for label,pair in summary %}<tr><td>{{ label }}</td><td>{{ pair.0|floatformat:'2g' }}</td><td>{{ pair.1|floatformat:'2g' }}</td></tr>{% endfor %}</tbody></table></div></section>

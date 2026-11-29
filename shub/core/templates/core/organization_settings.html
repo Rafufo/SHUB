@@ -1,0 +1,84 @@
+{% extends 'core/operations_base.html' %}
+{% load ui_assets %}
+{% block title %}Configurazioni dell’ente{% endblock %}
+{% block body %}
+<h1>Configurazioni dell’ente</h1><p>{{ org.name }}</p>
+{% if saved == 'identity' %}<p role="status">Nome dell’ente salvato.</p>{% elif saved == 'contact' %}<p role="status">Indirizzi salvati.</p>{% elif saved == 'invoice' %}<p role="status">Profilo di emissione salvato.</p>{% endif %}
+
+<section class="panel"><h2>Dati dell’organizzazione</h2>
+<p>Usa una visura, un certificato fiscale o un documento ufficiale per precompilare nome, sede e recapiti. Confronta codice fiscale e partita IVA letti con i dati dei registri riportati nel profilo di fatturazione.</p>
+<form data-document-targets="#organization-name-form, #organization-contact-form, #organization-invoice-form" data-document-review data-document-reuse>
+{% include 'core/_organization_pdf.html' with pdf_label='Leggi i dati dell’ente da PDF' pdf_profile='organization' %}
+</form>
+<form method="post" id="organization-name-form">{% csrf_token %}{{ name_form.as_div }}<button name="action" value="identity">Salva nome</button></form>
+</section>
+
+<section class="panel"><h2>Recapiti di fatturazione</h2>
+<form method="post" id="organization-contact-form">
+  {% csrf_token %}{{ contact_form.non_field_errors }}
+  {{ contact_form.billing_email.as_field_group }}
+  {{ contact_form.billing_pec.as_field_group }}
+  {{ contact_form.recipient_code.as_field_group }}
+  <details {% if contact_form.errors %}open{% endif %}>
+    <summary>Indirizzi della posta dell’ente (facoltativi)</summary>
+    {{ contact_form.sender_name.as_field_group }}
+    {{ contact_form.sender_email.as_field_group }}
+    {{ contact_form.invitation_email.as_field_group }}
+    {{ contact_form.reply_to.as_field_group }}
+  </details>
+  <button name="action" value="contact">Salva indirizzi</button>
+</form>
+</section>
+
+<section class="panel" id="posta">
+<h2>Posta in uscita</h2>
+{% if saved == 'connect_mail' or saved == 'check_mail' %}<p role="status">Casella dell’ente collegata.</p>
+{% elif saved == 'test_mail' %}<p role="status">Il server di posta ha accettato il messaggio di prova.</p>
+{% elif mail_mode == 'own' %}<p>Gli inviti partono dalla casella dell’ente.</p>
+{% elif mail_mode == 'platform' %}<p>Gli inviti partono dalla posta di SHUB, con il nome del tuo ente.</p>
+{% else %}<p>Collega la casella per spedire inviti da SHUB.</p>{% endif %}
+<p><a href="{% url 'operations-invitations' org.pk %}">Vai agli inviti</a></p>
+<details id="automatic-mail" {% if not mail_account.verified_at or editing_auto and error %}open{% endif %}>
+  <summary>{% if mail_account.verified_at %}Cambia casella{% else %}Collega la tua casella{% endif %}</summary>
+  <form method="post" id="mail-autoconfig-form"
+        data-lookup="{% url 'organization-mail-autoconfig' org.pk %}"
+        data-current-email="{{ mail_account.username }}">
+    {% csrf_token %}{{ auto_form.non_field_errors }}
+    {{ auto_form.email.as_field_group }}
+    <p id="mail-provider-status" role="status"></p>
+    <a id="mail-provider-help" target="_blank" rel="noopener noreferrer" hidden>Istruzioni del gestore</a>
+    <div id="mail-autoconfig-password">{{ auto_form.password.as_field_group }}</div>
+    {% if mail_account %}<p>Per la casella già collegata puoi usare la password salvata.</p>{% endif %}
+    <button name="action" value="connect_auto">Collega casella</button>
+  </form>
+</details>
+<details {% if editing_mail and error %}open{% endif %}>
+<summary>Configurazione manuale</summary>
+<form method="post" id="organization-mail-form">
+  {% csrf_token %}
+  <p>Usa i dati per la posta in uscita forniti dal gestore della tua casella.</p>
+  {{ smtp_form.as_div }}
+  <button name="action" value="connect_mail">Salva e collega</button>
+</form>
+{% if mail_mode == 'own' and data.sender_email %}
+<form method="post">
+  {% csrf_token %}
+  <button class="secondary" name="action" value="test_mail">Invia prova a {{ data.sender_email }}</button>
+</form>
+{% endif %}
+</details>
+<script src="{% workspace_asset 'core/mail_autoconfig.js' %}" defer></script>
+</section>
+
+<section class="panel"><h2>Profilo di fatturazione</h2>
+{% if book %}<p><strong>{{ book.name }}</strong> · CF {{ book.tax }} · P. IVA {{ book.vat }}</p>
+{% else %}<p>{{ book_issue }} <a href="{% url 'finance-workspace' org.pk %}">Apri il registro fatture</a></p>{% endif %}
+<p>Sede e regime salvati qui sono usati dall’XML di vendita.</p>
+<form method="post" id="organization-invoice-form">{% csrf_token %}{{ billing_form.as_div }}<button name="action" value="invoice">Salva profilo di emissione</button></form>
+<p><a href="{% url 'sdi-channel' org.pk %}">Configura il canale SdI</a> · <a href="{% url 'ets-profile' org.pk %}">Aggiorna il profilo ETS dell’esercizio</a></p>
+</section>
+<section class="panel"><h2>Accessi e canali</h2><ul>
+<li><a href="{% url 'team' org.pk %}">Collaboratori e ruoli</a> · <a href="{% url 'operations-invitations' org.pk %}">Inviti</a></li>
+<li><a href="{% url 'heritage' org.pk %}">Portale culturale</a> · <a href="{% url 'culture-sync' org.pk %}">Sincronizzazioni</a> · <a href="{% url 'audience-social' org.pk %}">Profili social</a></li>
+</ul></section>
+{% endblock %}

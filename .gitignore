@@ -1,0 +1,33 @@
+# Local data, credentials and generated files
+/.dev/
+/storage/
+/tmp/
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.sqlite3-*
+*.log
+*.key
+*.pem
+*.p12
+*.pfx
+*.clixml
+*.dataset
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local Claude state
+/STATE/CLAUDE_SESSION_ID
+/STATE/CLAUDE_LAST_OUTPUT.json
+/.claude/settings.local.json
+
+# GAzie local settings and uploaded documents
+/vendor/gazie/config/config/gconfig.myconf.php
+/vendor/gazie/data/files/**
+!/vendor/gazie/data/files/**/
+!/vendor/gazie/data/files/**/.htaccess
+!/vendor/gazie/data/files/backups/istruzioni_linux.txt
+!/vendor/gazie/data/files/backups/istruzioni_windows.txt
+/vendor/gazie9.13.zip

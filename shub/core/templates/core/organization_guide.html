@@ -1,0 +1,138 @@
+{% load ui_assets %}<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Guida d’uso · SHUB</title>
+  <link rel="stylesheet" href="{% workspace_asset 'core/workspace.css' %}">
+</head>
+<body>
+{% include 'core/_sidebar.html' %}
+<div class="shell">
+<main class="workspace-help">
+  <h1>Guida d’uso</h1>
+  <p>Stai lavorando in <strong>{{ org.name }}</strong> come {{ member.get_role_display|lower }}. Apri una sezione della guida per vedere cosa fare, in quale ordine e dove controllare il risultato.</p>
+
+  <section class="panel" aria-labelledby="primo-accesso">
+    <h2 id="primo-accesso">Da dove partire</h2>
+    <ol>
+      <li><strong>Controlla l’ente.</strong> Il nome è in alto a sinistra. Per lavorare su un altro ente usa <strong>Cambia organizzazione</strong>. Per esercitarti usa il laboratorio con dati di prova.</li>
+      <li><strong>Imposta l’ente e l’esercizio.</strong> {% if owner %}In <a href="{% url 'organization-settings' org.pk %}">Configurazioni dell’ente</a> salva mittenti e profilo di emissione. {% endif %}Apri <a href="{% url 'ets-profile' org.pk %}">Profilo ETS e obblighi</a>, scegli l’anno e verifica anagrafica, regime e dati richiesti. Il responsabile conferma la versione del profilo.</li>
+      <li><strong>Registra l’operazione alla fonte.</strong> Parti da <a href="{% url 'finance-workspace' org.pk %}">Vendite e acquisti</a>, Quote, Donazioni o Contributi, secondo l’operazione. SHUB usa le registrazioni per alimentare i prospetti e il bilancio.</li>
+    </ol>
+    {% if not books_ready %}
+      <p class="status-line">I registri contabili di questo ente non sono disponibili. {% if owner %}Apri <a href="{% url 'finance-workspace' org.pk %}">Vendite e acquisti</a> per verificare se puoi attivarli dall’installazione locale.{% else %}Chiedi al responsabile dell’ente di verificare l’attivazione.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  <h2>Operazioni e percorsi</h2>
+
+  <details class="panel" open>
+    <summary>Registrare una fattura e seguirne il saldo</summary>
+    <ol>
+      <li>In <a href="{% url 'finance-workspace' org.pk %}">Vendite e acquisti</a> scegli <strong>+ Fattura di vendita</strong> o <strong>+ Fattura di acquisto</strong>. Se manca la controparte, usa <strong>Nuovo cliente o fornitore</strong>. Per un acquisto da file usa <strong>Importa fattura di acquisto XML</strong> e controlla l’anteprima.</li>
+      <li>Controlla data, righe, conti, IVA e condizioni di pagamento. Premi <strong>Conferma e contabilizza</strong>. Nel dettaglio del documento compaiono la registrazione di prima nota e le rate.</li>
+      <li>Dopo il movimento effettivo, apri la fattura e registra l’incasso o il pagamento, anche parziale, sul conto di banca o cassa corretto. Controlla il residuo nello <a href="{% url 'finance-workspace' org.pk %}#scadenzario">Scadenzario</a>. Per un documento da rettificare, apri l’originale e verifica le opzioni di nota di credito.</li>
+    </ol>
+    <p><strong>Esempio nel laboratorio.</strong> Una fattura di prova con totale €100 e un incasso parziale di €40 mostra un residuo di €60. Confronta il documento, la prima nota e lo scadenzario.</p>
+  </details>
+
+  <details class="panel">
+    <summary>Inviare una fattura elettronica e registrare l’esito</summary>
+    <ol>
+      <li>In Vendite e acquisti il responsabile completa il <strong>Profilo per le fatture elettroniche di vendita</strong>. Dal dettaglio di una fattura contabilizzata genera l’XML con i dati del destinatario.</li>
+      <li>Apri <a href="{% url 'sdi-workspace' org.pk %}">SdI e conservazione</a> e cerca il documento. {% if owner %}In <a href="{% url 'sdi-channel' org.pk %}">Canale di trasmissione</a> scegli A-Cube, PEC o invio assistito.{% else %}Il responsabile configura il canale di trasmissione dell’ente.{% endif %} Prepara l’invio e confermalo tramite il canale configurato, oppure registra la prova di un invio effettuato fuori da SHUB.</li>
+      <li>Acquisisci la ricevuta SdI e controlla l’esito prima di decidere come procedere. Quando il conservatore prende in carico il documento, registra il relativo riscontro.</li>
+    </ol>
+  </details>
+
+  <details class="panel">
+    <summary>Gestire soci, donazioni, contributi e corsi</summary>
+    <ul>
+      <li><a href="{% url 'operations-members' org.pk %}">Libro soci</a> per domanda, delibera e ammissione. In <a href="../quote/">Quote associative</a> imposta l’annualità e la tariffa deliberata, assegna le quote e registra gli incassi per ottenere le ricevute.</li>
+      <li><a href="../donazioni/">Donazioni</a> per registrare un incasso e la sua destinazione. Usa <a href="{% url 'operations-nature' org.pk %}">Donazioni in natura</a> per beni ricevuti e <a href="../raccolte/">Raccolte fondi</a> per seguire le operazioni di una campagna.</li>
+      <li><a href="../contributi/">Contributi per progetto</a> per collegare atto, progetto e tranche. Registra gli incassi man mano che arrivano e controlla le quote ancora da ricevere.</li>
+      <li><a href="../attivita/">Corsi e iscrizioni</a> per creare il corso, registrare la partecipazione e, per le attività a tariffa imponibile, generare la fattura all’intestatario.</li>
+    </ul>
+  </details>
+
+  <details class="panel">
+    <summary>Controllare banca, prima nota e scadenze</summary>
+    <ol>
+      <li>Consulta <a href="../tesoreria/giornale/">Banche e cassa</a> per conto e periodo. Usa <a href="../tesoreria/">Giroconti</a> quando sposti denaro tra due conti dell’ente.</li>
+      <li>In <a href="../tesoreria/riconciliazione/">Riconciliazione bancaria</a> importa l’estratto e abbina i movimenti alle scritture già registrate. In <a href="../tesoreria/riconciliazione/periodo/">Controllo del periodo</a> verifica le differenze e le righe aperte.</li>
+      <li>Controlla <a href="../contabilita/">Prima nota, mastro e bilancino</a> per risalire ai conti e alle scritture. Nell’<a href="{% url 'agenda' org.pk %}">Agenda</a> filtra le scadenze e assegna le attività che richiedono un seguito.</li>
+    </ol>
+  </details>
+
+  <details class="panel">
+    <summary>Generare il bilancio e preparare gli adempimenti</summary>
+    <ol>
+      <li>Seleziona lo stesso esercizio nel <a href="{% url 'ets-profile' org.pk %}">Profilo ETS</a> e nel <a href="{% url 'annual-filing' org.pk %}">Bilancio annuale ETS</a>. Controlla le quadrature. Dove trovi righe da classificare, apri <a href="{% url 'cash-sources' org.pk %}">Associazioni del rendiconto</a> e collega l’origine alla voce corretta.</li>
+      <li>Completate le verifiche, usa <strong>Genera bilancio PDF</strong>. SHUB compone il bilancio dai dati contabili. Registra l’approvazione e collega la delibera dal libro sociale quando disponibile.</li>
+      <li>Apri <a href="{% url 'annual-deposit' org.pk %}">Fascicolo RUNTS</a> per preparare il pacchetto. Esegui il deposito sul portale e torna qui per registrare ricevuta o richiesta di integrazione.</li>
+    </ol>
+    <p>Per gli altri percorsi apri <a href="{% url 'fiscal-workspace' organization_id=org.pk area='iva' %}">IVA e liquidazioni</a>, <a href="{% url 'fiscal-workspace' organization_id=org.pk area='personale' %}">F24, CU, 770 e UniEmens</a>, <a href="{% url 'social-report' org.pk %}">Bilancio sociale</a>, <a href="../cinque-per-mille/">Cinque per mille</a> o <a href="../trasparenza/">Trasparenza contributi</a>. Controlla in ciascuna schermata quali dati e riscontri sono ancora da completare.</p>
+  </details>
+
+  <details class="panel">
+    <summary>Organizzare assemblee, volontari e lavoro sui progetti</summary>
+    <ul>
+      <li><a href="{% url 'operations-assemblies' org.pk %}">Assemblee e delibere</a> per convocazione, presenze, deleghe, votazioni e verbale. In <a href="{% url 'governance' org.pk %}">Organi e cariche</a> registra mandati e variazioni.</li>
+      <li><a href="../volontari/">Volontari e rimborsi</a> per il registro e le richieste. Segui la richiesta dalla presentazione all’approvazione e registra il rimborso quando pagato. Usa <a href="{% url 'operations-shifts' org.pk %}">Turni</a> per pianificare la presenza.</li>
+      <li><a href="{% url 'projects' org.pk %}">Progetti e rendiconti</a> per il budget e i costi. Collega spese e finanziatori al progetto e registra le ore nel <a href="../timesheet/">Timesheet</a>. Per il personale usa <a href="{% url 'operations-employment' org.pk %}">Contratti e presenze</a> e <a href="../personale/">Personale</a> per i prospetti contabili.</li>
+    </ul>
+  </details>
+
+  <details class="panel">
+    <summary>Tenere i contatti e cercare bandi o partner</summary>
+    <ol>
+      <li>In <a href="{% url 'crm' org.pk %}">Contatti CRM</a> crea o apri una scheda. Registra incontri, relazioni, consensi e prossima azione. La data della prossima azione compare in Agenda.</li>
+      <li>In <a href="{% url 'audience-research' org.pk %}">Bandi e lead</a> scegli il tipo di ricerca, inserisci tema e territorio e premi <strong>Avvia ricerca</strong>. I bandi UE aperti arrivano dal portale europeo. La ricerca web nazionale e locale richiede una chiave di ricerca configurata.</li>
+      <li>Apri la fonte, verifica le scadenze e usa <strong>Salva opportunità</strong>. Per un lead puoi collegare o creare l’anagrafica CRM. Per un bando apri <strong>Candidatura e progetto</strong>, completa la proposta e il fascicolo, poi registra la trasmissione e l’esito. Se finanziata, crea il progetto e usa il suo budget per rendicontare le spese.</li>
+    </ol>
+  </details>
+
+  <details class="panel">
+    <summary>Pubblicare sui social e capire cosa provare dopo</summary>
+    <ol>
+      <li>In <a href="{% url 'audience-social' org.pk %}">Social</a> il responsabile accede a Meta e sceglie le pagine Facebook e i profili Instagram professionali associati da collegare.</li>
+      <li>Apri <strong>Nuova bozza</strong>. Per Facebook inserisci testo ed eventuale link. Per Instagram indica un JPEG pubblico, didascalia e testo alternativo. Il responsabile controlla la bozza e usa <strong>Pubblica sul profilo</strong>.</li>
+      <li>In <strong>Raccogli dati e suggerimenti</strong> scegli un obiettivo, come aumentare i commenti. Il report mette insieme le metriche disponibili, il sentiment del campione e le proposte di esperimento. Ripeti il report dopo la durata indicata e confronta la metrica con il valore di partenza.</li>
+    </ol>
+  </details>
+
+  <details class="panel">
+    <summary>Archiviare documenti e usare l’IA sui fascicoli</summary>
+    <ol>
+      <li>In <a href="/?ente={{ org.pk }}&amp;vista=archive">Archivio documenti</a> carica gli originali prodotti fuori da SHUB e aggiungi una versione quando li aggiorni. Nei moduli contabili i documenti prodotti dal sistema si aprono direttamente dalla rispettiva scheda.</li>
+      <li>In <a href="/?ente={{ org.pk }}&amp;vista=practices">Fascicoli</a> crea la checklist e collega una versione a ogni voce. Verifica i collegamenti, invia in revisione e, dopo la verifica interna, scarica il fascicolo ZIP.</li>
+      <li>In <a href="{% url 'culture-agents' org.pk %}">Analisi con IA</a> scegli le versioni da analizzare e avvia il lavoro su richiesta. Controlla sintesi, citazioni e voci mancanti nelle fonti indicate. Per un PDF scansionato serve prima una versione con testo leggibile.</li>
+    </ol>
+  </details>
+
+  <details class="panel">
+    <summary>Gestire il patrimonio e collegare i servizi esterni</summary>
+    <ol>
+      <li>In <a href="{% url 'heritage' org.pk %}">Patrimonio e catalogo</a> prepara la scheda, associa gli originali e registra inventario o prestiti quando pertinenti. Prepara l’edizione per la revisione e pubblicala sul portale dopo il controllo.</li>
+      <li>{% if owner %}In <a href="{% url 'connectors' org.pk %}">Connettori e importazioni</a> controlla l’anteprima prima di acquisire i dati. In <a href="{% url 'culture-sync' org.pk %}">Sincronizzazioni</a> configura le sorgenti e verifica lo storico. I profili possono acquisire gli originali Drive e leggere gli ordini WooCommerce. Dalla scheda del patrimonio puoi inviare l’edizione approvata a WordPress.{% else %}Il responsabile configura i connettori Drive, WooCommerce e WordPress e gestisce le importazioni in anteprima.{% endif %}</li>
+      <li>Controlla <a href="{% url 'culture-orders' org.pk %}">Ordini WooCommerce</a> e apri il contatto CRM se l’ordine è già associato. Registra separatamente il documento contabile pertinente.</li>
+    </ol>
+  </details>
+
+  <details class="panel">
+    <summary>Per una PA, gestire gli incarichi</summary>
+    <ol>
+      <li>Apri <a href="{% url 'pa-appointments' org.pk %}">Incarichi e trasparenza PA</a> e registra incarico, soggetto e atto collegato.</li>
+      <li>Completa i dati richiesti dal percorso dell’incarico, genera i prospetti disponibili e usa i collegamenti ai portali. Registra gli esiti e conserva le evidenze dell’operazione.</li>
+    </ol>
+  </details>
+
+  <section class="panel" aria-labelledby="permessi-guida">
+    <h2 id="permessi-guida">Se manca un pulsante</h2>
+    <p>Il <strong>lettore</strong> consulta. L’<strong>operatore</strong> prepara e registra le operazioni consentite. Il <strong>responsabile</strong> gestisce configurazioni e conferme riservate. Verifica anche lo stato della pratica, l’esercizio selezionato e l’organizzazione in alto a sinistra.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>

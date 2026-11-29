@@ -1,0 +1,109 @@
+{% load ui_assets %}<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ grant.funder|default:"Finanziatore" }} · {{ project.title }} · SHUB</title>
+<link rel="stylesheet" href="{% workspace_asset 'core/workspace.css' %}">
+<style>
+.funding-table{overflow:auto}table{width:100%;border-collapse:collapse}td,th{padding:12px;text-align:left;border-bottom:1px solid #dce4df}
+details summary{cursor:pointer;font-weight:600}details{margin:12px 0}form>div,fieldset>div{margin:12px 0}
+fieldset+fieldset{margin-top:12px}input[type=checkbox]{width:auto}textarea{width:100%;font:inherit}
+.funding-alert{padding:12px;background:#eef0f3;border-left:4px solid #5f6874}
+.funding-metrics{display:flex;flex-wrap:wrap;gap:24px}.funding-metrics dd{margin:4px 0 0;font-weight:650}
+.funding-history{padding-left:20px}.funding-history li{margin:6px 0}.errorlist{color:#a62121}
+</style></head><body>
+{% include 'core/_sidebar.html' with active='progetti' %}
+<div class="shell">
+
+<main>
+
+<h1>{{ grant.funder|default:"Rendicontazione finanziatore" }}</h1>
+{% if error %}<p class="funding-alert" role="alert">{{ error }}</p>{% endif %}
+{% if grant %}
+<section class="panel" aria-labelledby="award-title">
+<h2 id="award-title">{{ grant.title }}</h2>
+<p>Concessione {{ grant.act_ref }} · {{ grant.awarded|date:"d/m/Y"|default:grant.awarded }}</p>
+<dl class="funding-metrics">
+<div><dt>Concesso iniziale</dt><dd>{{ grant.initial_amount|floatformat:'2g' }} €</dd></div>
+<div><dt>Concesso aggiornato</dt><dd>{{ grant.amount|floatformat:'2g' }} €</dd></div>
+<div><dt>Incassato</dt><dd>{{ grant.received|floatformat:'2g' }} €</dd></div>
+<div><dt>Restituito</dt><dd>{{ grant.returned|floatformat:'2g' }} €</dd></div>
+<div><dt>Netto incassato</dt><dd>{{ grant.net_received|floatformat:'2g' }} €</dd></div>
+<div><dt>Da restituire</dt><dd>{{ grant.return_due|floatformat:'2g' }} €</dd></div>
+</dl>
+{% if installments %}<details><summary>Tranche e residui</summary>
+<div class="funding-table"><table><thead><tr><th>Tranche</th><th>Scadenza</th><th>Importo originario</th><th>Residuo incassabile</th></tr></thead><tbody>
+{% for row in installments %}<tr><td>{{ row.label }}</td><td>{{ row.due }}</td><td>{{ row.amount|floatformat:'2g' }} €</td><td>{{ row.residual|floatformat:'2g' }} €</td></tr>{% endfor %}
+</tbody></table></div></details>{% endif %}
+{% if changes or returns %}<details><summary>Variazioni e restituzioni registrate</summary>
+<ul class="funding-history">
+{% for row in changes %}<li>{{ row.effective }} · {{ row.reference_text }} · Concesso aggiornato {{ row.amount|floatformat:'2g' }} €{% if row.proof %} · <a href="/api/organizations/{{ org.pk }}/documents/{{ row.proof.document_id }}/versions/{{ row.proof.pk }}/download/">Atto</a>{% endif %}</li>{% endfor %}
+{% for row in returns %}<li>{{ row.paid }} · {{ row.reference_text }} · Restituzione {{ row.amount|floatformat:'2g' }} € · Prima nota {{ row.entry_id }}{% if row.proof %} · <a href="/api/organizations/{{ org.pk }}/documents/{{ row.proof.document_id }}/versions/{{ row.proof.pk }}/download/">Quietanza</a>{% endif %}{% if row.reversal %} · Storno {{ row.reversal }} · {{ row.reason }}{% if row.reverse_proof %} · <a href="/api/organizations/{{ org.pk }}/documents/{{ row.reverse_proof.document_id }}/versions/{{ row.reverse_proof.pk }}/download/">Riscontro storno</a>{% endif %}{% endif %}</li>{% endfor %}
+</ul></details>{% endif %}
+{% if forms %}
+<details {% if action == 'change' %}open{% endif %}><summary>Registra variazione o revoca</summary>
+<form method="post">{% include 'core/funding_hidden.html' %}{{ forms.change.as_div }}<button name="action" value="change">Registra l’atto</button></form>
+</details>
+{% if grant.return_due or action == 'return' %}
+<details {% if action == 'return' %}open{% endif %}><summary>Contabilizza una restituzione già pagata</summary>
+<form method="post">{% include 'core/funding_hidden.html' %}{{ forms.return.as_div }}<button name="action" value="return">Registra in prima nota</button></form>
+</details>{% endif %}
+{% if forms.reverse.fields.payment.choices %}
+<details {% if action == 'reverse' %}open{% endif %}><summary>Storna una restituzione</summary>
+<form method="post">{% include 'core/funding_hidden.html' %}{{ forms.reverse.as_div }}<button name="action" value="reverse">Registra lo storno</button></form>
+</details>{% endif %}
+{% endif %}
+</section>
+{% endif %}
+<section class="panel" aria-labelledby="agreement-title">
+<h2 id="agreement-title">Convenzione e ammissibilità</h2>
+{% if current %}
+<p><strong>{{ current.reference }}</strong> · Versione {{ current.version }} · Copertura fino al {{ current.rate|floatformat:'2' }}%</p>
+<p>Spese ammissibili dal {{ current.starts|date:'d/m/Y' }} al {{ current.ends|date:'d/m/Y' }} · Saldo entro il {{ current.deadline|date:'d/m/Y' }}</p>
+<p>{{ current.clauses|linebreaksbr }}</p>
+{% if current.portal %}<p><a href="{{ current.portal }}" target="_blank" rel="noopener noreferrer">Portale del finanziatore</a></p>{% endif %}
+<div class="funding-table"><table><thead><tr><th>Voce</th><th>Massimale</th><th>Tipi di costo</th><th>Prove</th></tr></thead><tbody>
+{% for rule in current.rules.values %}<tr><td>{{ rule.label }}</td><td>{{ rule.limit|floatformat:'2g' }} €</td><td>{% for kind in rule.kinds %}{% if kind == 'invoice' %}Fatture passive{% elif kind == 'staff' %}Personale{% else %}Rimborsi volontari{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td>{% if rule.paid %}Saldo richiesto{% endif %}{% if rule.proof %}{% if rule.paid %} · {% endif %}Giustificativo esterno{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+<details><summary>Versioni e atti</summary><ul class="funding-history">
+{% for agreement in agreements %}<li>V{{ agreement.version }} · {{ agreement.reference }} · <a href="/api/organizations/{{ org.pk }}/documents/{{ agreement.act.document_id }}/versions/{{ agreement.act_id }}/download/">Scarica atto</a></li>{% endfor %}
+</ul></details>
+{% else %}<p>Registra la convenzione con il periodo, la copertura massima e le voci ammissibili.</p>{% endif %}
+{% if forms %}<details {% if action == 'convention' %}open{% endif %}><summary>{% if current %}Registra una nuova versione{% else %}Configura convenzione{% endif %}</summary>
+<form method="post">{% include 'core/funding_hidden.html' %}{{ forms.convention.non_field_errors }}
+{% for field in forms.convention.general %}<div>{{ field.as_field_group }}</div>{% endfor %}
+{% for budget, fields in forms.convention.rule_fields %}<fieldset><legend>{{ budget.title }} · Budget {{ budget.amount|floatformat:'2g' }} €</legend>
+{% for field in fields %}<div>{{ field.as_field_group }}</div>{% endfor %}</fieldset>{% endfor %}
+<button name="action" value="convention">Salva la convenzione</button></form>
+</details>{% endif %}
+</section>
+{% if grant %}<section class="panel" aria-labelledby="costs-title">
+<h2 id="costs-title">Quote attribuite</h2>
+{% if rows %}<div class="funding-table"><table><thead><tr><th>Origine</th><th>Voce</th><th>Quota</th><th>Controlli</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{% if row.source_url %}<a href="{{ row.source_url }}">{{ row.label }}</a>{% else %}{{ row.label }}{% endif %}</td><td>{{ row.budget }}</td><td>{{ row.amount|floatformat:'2g' }} €</td><td>{% for issue in row.errors %}{{ issue }}{% if not forloop.last %}<br>{% endif %}{% empty %}{% if row.paid %}Saldo verificato{% else %}Pagamento aperto{% endif %}{% endfor %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if forms %}<details {% if action == 'attach' %}open{% endif %}><summary>Collega prova esterna a una quota</summary>
+<form method="post">{% include 'core/funding_hidden.html' %}{{ forms.attach.as_div }}<button name="action" value="attach">Collega il documento</button></form></details>{% endif %}
+{% else %}<p>Attribuisci le spese al finanziatore dal progetto.</p>{% endif %}
+</section>{% endif %}
+<section class="panel" aria-labelledby="packets-title">
+<h2 id="packets-title">Fascicoli e protocolli</h2>
+{% if forms and current and grant %}
+<details {% if action == 'prepare' %}open{% endif %}><summary>Genera SAL o saldo</summary>
+<p>Il fascicolo raccoglie le quote rendicontabili e i giustificativi disponibili, compresi gli originali XML archiviati.</p>
+<form method="post">{% include 'core/funding_hidden.html' %}{{ forms.prepare.as_div }}<button name="action" value="prepare">Genera fascicolo</button></form>
+</details>{% endif %}
+{% if packets %}<div class="funding-table"><table><thead><tr><th>Fascicolo</th><th>Data costi</th><th>Quota rendicontata</th><th>Stato</th><th>File</th></tr></thead><tbody>
+{% for packet in packets %}<tr><td>{{ packet.get_stage_display }} · V{{ packet.agreement.version }} · #{{ packet.pk }}</td><td>{{ packet.through|date:'d/m/Y' }}</td><td>{{ packet.payload.requested|floatformat:'2g' }} €</td><td>{% if packet.last %}{{ packet.last.get_status_display }} · {{ packet.last.reference }}{% else %}Pronto da trasmettere{% endif %}</td><td><a href="?download={{ packet.pk|stringformat:'s' }}">Scarica ZIP</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>Nessun fascicolo generato.</p>{% endif %}
+{% if packets %}<details><summary>Storico di protocolli e ricevute</summary><ul class="funding-history">
+{% for packet in packets %}{% for event in packet.outcomes.all %}<li>#{{ packet.pk }} · {{ event.date|date:'d/m/Y' }} · {{ event.get_status_display }} · {{ event.reference }}{% if event.note %} · {{ event.note }}{% endif %} · <a href="/api/organizations/{{ org.pk }}/documents/{{ event.evidence.document_id }}/versions/{{ event.evidence_id }}/download/">Scarica riscontro</a></li>{% endfor %}{% endfor %}
+</ul></details>{% endif %}
+{% if forms and packets %}
+<details {% if action == 'outcome' %}open{% endif %}><summary>Registra protocollo o esito</summary>
+<form method="post">{% include 'core/funding_hidden.html' %}
+<div><label for="funding-packet">Fascicolo</label><select id="funding-packet" name="packet" required>
+{% for packet in packets %}<option value="{{ packet.pk|stringformat:'s' }}">#{{ packet.pk }} · {{ packet.get_stage_display }} · {{ packet.through|date:'d/m/Y' }}{% if packet.last %} · {{ packet.last.get_status_display }}{% endif %}</option>{% endfor %}
+</select></div>
+{{ forms.outcome.as_div }}<button name="action" value="outcome">Registra esito</button></form>
+</details>{% endif %}
+</section>
+</main></div></body></html>

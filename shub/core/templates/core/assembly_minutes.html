@@ -1,0 +1,8 @@
+{% extends 'core/operations_base.html' %}{% block title %}Verbale n. {{ assembly.serial }}{% endblock %}{% block body %}
+<style>@media print{#sidebar,header,.subnav,.print-action{display:none!important}.shell,main{margin:0!important;padding:0!important}}</style>
+<article><p>{{ org.name }}{% if data.body %} · {{ data.body }}{% endif %}</p><h1>Verbale n. {{ assembly.serial }} · {{ data.title }}</h1><p>{{ data.starts }} · {{ data.place }}</p><p>{{ data.notice }} · {{ data.statute }}</p><p>Presidente {{ data.chair }} · Segretario {{ data.secretary }}</p>
+<h2>Costituzione</h2><p>{{ data.participants|length }} presenti o rappresentati su {{ data.electorate }} aventi diritto · Quorum {{ data.quorum }}% · {% if data.constituted %}Riunione costituita{% else %}Riunione non costituita{% endif %}</p>
+<ul>{% for p in data.participants %}<li>{{ p.name }}{% if p.proxy_name %} · Delega a {{ p.proxy_name }} ({{ p.reference }}){% endif %}</li>{% endfor %}</ul>
+<h2>Svolgimento</h2>{{ data.proceedings|linebreaks }}{% for m in data.motions %}<h3>{{ m.title }}</h3>{{ m.text|linebreaks }}<p>{{ m.yes }} favorevoli · {{ m.no }} contrari · {{ m.abstain }} astenuti · Soglia {{ m.majority }}% ({{ m.base }}) · {% if m.passed %}Approvata{% else %}Respinta{% endif %}</p>{% if m.annual %}<p>Bilancio dell’esercizio {{ m.annual.year|stringformat:'s' }} · SHA-256 {{ m.annual.sha256 }}</p>{% endif %}{% endfor %}
+<p>Firma del presidente ____________________ · Firma del segretario ____________________</p><small style="overflow-wrap:anywhere">Impronta SHA-256 {{ assembly.digest }}</small></article>
+<button type="button" class="print-action" onclick="window.print()">Stampa verbale</button>{% endblock %}

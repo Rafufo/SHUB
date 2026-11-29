@@ -1,0 +1,12 @@
+{% load book_labels %}<h1>{{ issuer|book_name:tax_code }}</h1><p>Codice fiscale {{ tax_code }}</p>
+<h2>Verbale di approvazione del rendiconto {{ year|stringformat:'s' }}</h2>
+<p>Il {{ meeting|date:'d/m/Y' }} si è riunito il seguente organo: {{ body }}.</p>
+<p>Luogo o modalità della riunione: {{ place }}.</p>
+{% if book %}
+<p>Estratto dal libro delle deliberazioni · verbale n. {{ book.serial }} · {{ book.title }}</p>
+<h3>{{ motion.title }}</h3><p>{{ motion.text|linebreaksbr }}</p>
+<p>{{ motion.yes }} favorevoli · {{ motion.no }} contrari · {{ motion.abstain }} astenuti.</p>
+<p>Impronta SHA-256 del verbale<br>{{ book.digest }}</p>
+{% else %}<p>{{ resolution|linebreaksbr }}</p>{% endif %}
+<p>L’organo ha approvato {% if schema == 'ABC' %}il bilancio d’esercizio (Modelli A, B e C){% elif schema == 'D' %}il rendiconto per cassa (Modello D){% else %}il rendiconto per cassa in forma aggregata (Modello E){% endif %} dell’esercizio chiuso il 31 dicembre {{ year|stringformat:'s' }}.</p>
+<p>Identificativo SHA-256 del bilancio approvato<br>{{ report_id }}</p>

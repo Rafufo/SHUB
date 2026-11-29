@@ -1,0 +1,4 @@
+{% csrf_token %}
+<input type="hidden" name="version" value="{{ current.version|default:'0'|stringformat:'s' }}">
+<input type="hidden" name="revision" value="{{ project.revision|stringformat:'s' }}">
+<input type="hidden" name="key" value="{{ key }}">

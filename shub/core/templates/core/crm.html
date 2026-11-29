@@ -1,0 +1,65 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}CRM culturale{% endblock %}
+{% block body %}
+
+{% if feedback %}<p role="status">{{ feedback }}</p>{% endif %}
+{% if contact %}
+<h1>{{ contact.name }}</h1>
+{% if contact.woo_orders.exists %}<p><a href="{% url 'culture-orders' org.pk %}?contact={{ contact.pk }}">Ordini WooCommerce del contatto</a></p>{% endif %}
+<section class="panel">
+<p>{{ contact.get_kind_display }}{% if contact.category %} · {{ contact.category }}{% endif %}</p>
+{% if contact.email %}<p><a href="mailto:{{ contact.email }}">{{ contact.email }}</a></p>{% endif %}
+{% if contact.phone %}<p>{{ contact.phone }}</p>{% endif %}
+{% if contact.notes %}<p>{{ contact.notes|linebreaksbr }}</p>{% endif %}
+
+{% for link in contact.connector_links.all %}<p><small>{{ link.get_provider_display }} · {{ link.namespace }} · {{ link.external_id }}</small></p>{% endfor %}
+{% if editable %}<details {% if action == 'save' and error %}open{% endif %}><summary>Modifica contatto</summary>
+<form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ contact.revision|stringformat:'s' }}">
+{{ edit.as_div }}<button name="action" value="save">Salva contatto</button></form></details>{% endif %}
+</section>
+{% if contact.kind == 'person' %}
+<section class="panel"><h2>Corsi e iscrizioni</h2>
+{% if editable and bookings != None %}<a href="/organizations/{{ org.pk }}/attivita/?partecipante={{ contact.pk }}">Iscrivi a un corso</a>{% endif %}
+{% if bookings == None %}<p>Il registro delle iscrizioni non è disponibile.</p>{% else %}
+<ul>{% for booking in bookings %}<li>{{ booking.starts }} · {{ booking.title }} · {% if booking.active %}Iscrizione confermata{% else %}Iscrizione annullata{% endif %}{% if booking.invoice %} · <a href="/organizations/{{ org.pk }}/fatture/?documento={{ booking.invoice|stringformat:'s' }}">Fattura</a>{% endif %}</li>{% empty %}<li>Nessuna iscrizione collegata.</li>{% endfor %}</ul>
+{% endif %}</section>{% endif %}
+<section class="panel"><h2>Relazioni e prossime azioni</h2>
+{% if editable %}<details {% if action == 'interaction' and error %}open{% endif %}><summary>Registra un’interazione</summary>
+<form method="post">{% csrf_token %}{{ interaction.as_div }}<button name="action" value="interaction">Salva interazione</button></form></details>{% endif %}
+{% for item in interactions %}<article id="interazione-{{ item.pk|stringformat:'s' }}">
+<h3>{{ item.title }}</h3><p>{{ item.day|date:'d/m/Y' }} · {{ item.get_kind_display }}{% if item.related %} · <a href="{% url 'crm-contact' org.pk item.related_id %}">{{ item.related.name }}</a>{% endif %}{% if item.project %} · <a href="{% url 'project-detail' org.pk item.project_id %}">{{ item.project.title }}</a>{% endif %}</p>
+<p>{{ item.note|linebreaksbr }}</p>
+{% if item.document %}<a href="/api/organizations/{{ org.pk }}/documents/{{ item.document.document_id }}/versions/{{ item.document_id }}/download/">Scarica allegato</a>{% endif %}
+{% if item.completed %}<p>Conclusa il {{ item.completed|date:'d/m/Y' }} · {{ item.outcome }}</p>
+{% elif item.due %}<p>Prossima azione entro il {{ item.due|date:'d/m/Y' }}</p>
+{% if editable %}<form method="post">{% csrf_token %}<input type="hidden" name="task" value="{{ item.pk|stringformat:'s' }}"><label>Esito<input name="outcome" maxlength="500" required></label><button name="action" value="done">Concludi attività</button></form>{% endif %}{% endif %}
+</article>{% empty %}<p>Nessuna interazione registrata.</p>{% endfor %}
+{% if incoming %}<h3>Collegamenti da altri contatti</h3><ul>{% for item in incoming %}<li><a href="{% url 'crm-contact' org.pk item.contact_id %}#interazione-{{ item.pk|stringformat:'s' }}">{{ item.contact.name }} · {{ item.title }}</a></li>{% endfor %}</ul>{% endif %}
+</section>
+<section class="panel"><h2>Consensi e revoche</h2>
+<ul>{% for item in current_permissions %}<li>{{ item.get_purpose_display }} · {% if item.granted %}Espresso{% else %}Revocato o negato{% endif %} il {{ item.effective|date:'d/m/Y' }}</li>{% empty %}<li>Nessun consenso registrato.</li>{% endfor %}</ul>
+{% if owner %}<details {% if action == 'permission' and error %}open{% endif %}><summary>Registra un riscontro</summary>
+<form method="post">{% csrf_token %}{{ permission.as_div }}<button name="action" value="permission">Salva riscontro</button></form></details>{% endif %}
+{% if permission_history %}<details><summary>Storico delle finalità</summary>
+<ul>{% for item in permission_history %}<li>{{ item.effective|date:'d/m/Y' }} · {{ item.get_purpose_display }} · {% if item.granted %}Espresso{% else %}Revocato o negato{% endif %} · {{ item.reference }}{% if item.document %} · <a href="/api/organizations/{{ org.pk }}/documents/{{ item.document.document_id }}/versions/{{ item.document_id }}/download/">Prova</a>{% endif %}</li>{% endfor %}</ul>
+</details>{% endif %}</section>
+{% else %}
+<h1>CRM culturale</h1>
+<section class="panel">
+<form method="get" class="subnav"><label>Cerca contatti<input type="search" name="q" value="{{ q }}" maxlength="150"></label>
+<label>Categoria<select name="category"><option value="">Tutte le categorie</option>{% for value,label in classifications %}{% if value %}<option value="{{ value }}"{% if value == category %} selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></label><button>Cerca</button></form>
+<div class="table-wrap"><table><thead><tr><th>Contatto</th><th>Categoria</th><th>Collegamenti</th></tr></thead><tbody>
+{% for item in page %}<tr><td><a href="{% url 'crm-contact' org.pk item.pk %}">{{ item.name }}</a>{% if item.email %}<small>{{ item.email }}</small>{% endif %}</td>
+<td>{{ item.category|default:item.get_kind_display }}</td><td>{% if item.member_number %}Socio{% endif %}{% if item.member_number and item.volunteer_id %} · {% endif %}{% if item.volunteer_id %}Volontario{% endif %}</td></tr>
+{% empty %}<tr><td colspan="3">Nessun contatto trovato.</td></tr>{% endfor %}</tbody></table></div>
+{% if page.has_previous %}<a href="?q={{ q|urlencode }}&amp;category={{ category|urlencode }}&amp;page={{ page.previous_page_number|stringformat:'s' }}">Precedente</a>{% endif %}
+{% if page.has_next %}<a href="?q={{ q|urlencode }}&amp;category={{ category|urlencode }}&amp;page={{ page.next_page_number|stringformat:'s' }}">Successiva</a>{% endif %}
+</section>
+{% if editable %}<details class="panel" {% if action == 'save' and error %}open{% endif %}><summary>Nuovo contatto</summary>
+<form method="post">{% csrf_token %}{{ edit.as_div }}<button name="action" value="save">Crea contatto</button></form></details>{% endif %}
+{% if owner %}<section class="panel"><h2>Registri dell’ente</h2>
+<p>Collega i nominativi per codice fiscale. I registri rimangono consultabili dai rispettivi moduli.</p>
+<form method="post" class="subnav">{% csrf_token %}<button name="action" value="members">Acquisisci dal libro soci</button><button name="action" value="volunteers">Acquisisci dal registro volontari</button></form>
+</section>{% endif %}
+{% endif %}
+{% endblock %}

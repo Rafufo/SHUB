@@ -1,0 +1,28 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Sincronizzazioni{% endblock %}
+{% block body %}
+
+<h1>Sincronizzazioni</h1>
+<section class="panel"><h2>Sorgenti dell’ente</h2>
+{% for profile in profiles %}
+<article>
+<h3>{{ profile.get_provider_display }} · {{ profile.namespace }}</h3>
+<p>{% if profile.due %}Prossima esecuzione {{ profile.due|date:'d/m/Y H:i' }}{% else %}Su richiesta{% endif %}{% if profile.interval %} · ogni {{ profile.interval }} ore{% endif %}{% if profile.cursor %} · riprende dalla pagina successiva{% endif %}{% if profile.originals %} · file e versioni Drive{% endif %}</p>
+{% if profile.last_report %}<p>{{ profile.last_report }}</p>{% endif %}
+<details><summary>Configurazione e avvio</summary>
+<p>Prefisso credenziali del servizio <code>SHUB_SYNC_{{ profile.pk.hex|upper }}_</code></p>
+<form method="post" class="subnav">{% csrf_token %}<input type="hidden" name="profile" value="{{ profile.pk }}">
+<button name="action" value="queue">Sincronizza ora</button>
+{% if profile.cursor %}<button name="action" value="restart">Riparti dalla prima pagina</button>{% endif %}
+{% if profile.due or profile.interval %}<button name="action" value="pause">Sospendi</button>{% endif %}
+<label>Ripeti ogni <input name="interval" type="number" min="1" max="168" value="{{ profile.interval|default:'24' }}"> ore</label>
+<button name="action" value="schedule">Programma</button></form>
+</details>
+</article>
+{% empty %}<p>Aggiungi una sorgente per sincronizzare i dati su richiesta o a intervalli.</p>{% endfor %}
+</section>
+<details class="panel"{% if error %} open{% endif %}><summary>Nuova sorgente</summary>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button name="action" value="configure">Salva sorgente</button></form></details>
+<section class="panel"><h2>Ultime esecuzioni</h2>
+<ul>{% for run in runs %}<li>{{ run.created_at|date:'d/m/Y H:i' }} · {{ run.profile.get_provider_display }} · {{ run.report }}</li>{% empty %}<li>In attesa delle prime esecuzioni.</li>{% endfor %}</ul></section>
+{% endblock %}

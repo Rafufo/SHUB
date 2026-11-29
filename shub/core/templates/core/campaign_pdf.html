@@ -1,0 +1,17 @@
+{% load book_labels %}<h2>Rendiconto della raccolta fondi occasionale</h2>
+<h3>{{ report.campaign.title }}</h3>
+<p>{{ issuer|book_name:tax_code }} · CF {{ tax_code }} · Esercizio {{ year|stringformat:'s' }}<br>
+Iniziativa dal {{ report.campaign.starts|date:'d/m/Y' }} al {{ report.campaign.ends|date:'d/m/Y' }}.</p>
+{% if not report.complete %}<p><b>Bozza da completare</b></p>{% endif %}
+<table cellpadding="4" border="1"><tr bgcolor="#e4ede9"><th width="75%">Entrate e proventi</th><th width="25%">Euro</th></tr>
+{% for label,amount in report.income_rows %}<tr><td width="75%">{{ label }}</td><td width="25%" align="right">{{ amount|floatformat:'2g' }}</td></tr>{% endfor %}
+<tr><td>Totale entrate e proventi</td><td align="right">{{ report.income|floatformat:'2g' }}</td></tr>
+<tr bgcolor="#e4ede9"><th>Spese e oneri</th><th>Euro</th></tr>
+{% for label,amount in report.expense_rows %}<tr><td>{{ label }}</td><td align="right">{{ amount|floatformat:'2g' }}</td></tr>{% endfor %}
+<tr><td>Totale spese e oneri</td><td align="right">{{ report.expense|floatformat:'2g' }}</td></tr>
+<tr><td><b>Risultato della raccolta</b></td><td align="right"><b>{{ report.net|floatformat:'2g' }}</b></td></tr></table>
+<h3>Relazione illustrativa</h3><p>{{ report.campaign.narrative|linebreaksbr }}</p>
+<p>Entrate monetarie nette degli storni: {{ report.cash_income|floatformat:'2g' }} €.
+{% for label,amount in report.channels %} Liberalità · {{ label }} {{ amount|floatformat:'2g' }} €.{% endfor %}</p>
+{% for g in report.goods %}<p>Beni ricevuti il {{ g.received|date:'d/m/Y' }} · {{ g.description }} · {{ g.market_value|floatformat:'2g' }} €. Valutazione: {{ g.valuation }}</p>{% endfor %}
+<p>Destinazione dei fondi: {{ report.campaign.objective }}</p>{% if report.net < 0 %}<p>Motivazione del disavanzo: {{ report.campaign.deficit_reason }}</p>{% endif %}

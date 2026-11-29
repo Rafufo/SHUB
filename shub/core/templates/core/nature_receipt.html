@@ -1,0 +1,6 @@
+{% extends 'core/operations_base.html' %}{% block body %}
+<style>@media print{#sidebar,header,.subnav,.print-action{display:none!important}.shell,main{margin:0!important;padding:0!important}}</style>
+<article><p>{{ org.name }}</p><h1>Attestazione di ricezione di beni n. {{ gift.pk }}</h1><p>{{ gift.received|date:'d/m/Y' }} · {{ gift.donor }} · CF {{ gift.tax_code }}</p>
+<h2>Descrizione dei beni</h2>{{ gift.goods|linebreaks }}<p>Valore indicato {{ gift.value|floatformat:'2g' }} € · {{ gift.get_criteria_display }} · {{ gift.basis }}</p>
+<p>I beni ricevuti sono destinati a {{ gift.destination }} nell’ambito dell’attività statutaria dell’ente.</p><p>Firma del rappresentante ____________________</p></article><button type="button" class="print-action" onclick="window.print()">Stampa attestazione</button>
+{% endblock %}

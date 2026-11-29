@@ -1,0 +1,122 @@
+<?php
+/*
+ * CulturaETS — pricing catalog (single source of truth).
+ * Stable entitlement codes (see BILLING_TENANCY.md): BASE, ETS, CULTURA, MUSEO,
+ * BIBLIOTECA, REPUTATION_AI, USER_SLOT. These codes MUST stay stable: billing,
+ * entitlements and the pricing UI all reference them.
+ *
+ * Monetary amounts and Stripe price ids are configurable (set by the billing task),
+ * not invented here: `amount` and `stripe_price_id` stay null until configured.
+ */
+return array(
+    'BASE' => array(
+        'code' => 'BASE',
+        'kind' => 'base',
+        'mandatory' => true,
+        'name' => 'Gestionale Base',
+        'tagline' => 'Il cuore gestionale: contabilità, fatturazione, progetti ed eventi.',
+        'base_slots' => 5,
+        'features' => array(
+            'Organizzazione, team e ruoli preset',
+            'Anagrafiche, clienti e fornitori',
+            'Ciclo documentale e fatture elettroniche',
+            'Contabilità, prima nota, registri IVA, bilancio',
+            'Progetti, eventi e documentale',
+            'Document Intelligence locale',
+            'Dashboard con dati reali',
+            '5 slot utente inclusi (Owner compreso)',
+        ),
+        'stripe_price_id' => null,
+        'amount' => null,
+    ),
+    'ETS' => array(
+        'code' => 'ETS',
+        'kind' => 'addon',
+        'mandatory' => false,
+        'name' => 'Add-on ETS',
+        'tagline' => 'Adempimenti e vita associativa del Terzo Settore.',
+        'features' => array(
+            'RUNTS e storico ente',
+            'Compliance e governance',
+            'Soci, volontari, assemblee e verbali',
+            '5×1000, rendiconto/bilancio ETS',
+            'Relazione di missione e trasparenza',
+        ),
+        'stripe_price_id' => null,
+        'amount' => null,
+    ),
+    'CULTURA' => array(
+        'code' => 'CULTURA',
+        'kind' => 'addon',
+        'mandatory' => false,
+        'name' => 'Add-on Cultura',
+        'tagline' => 'Attività culturali, pubblici e valutazione d\'impatto.',
+        'features' => array(
+            'Stakeholder e luoghi della cultura',
+            'Attività, pubblici e didattica',
+            'Survey avanzate e impatto culturale',
+            'Bandi, partnership e sponsorship',
+        ),
+        'stripe_price_id' => null,
+        'amount' => null,
+    ),
+    'MUSEO' => array(
+        'code' => 'MUSEO',
+        'kind' => 'addon',
+        'mandatory' => false,
+        'name' => 'Add-on Museo',
+        'tagline' => 'Collezioni, catalogazione ICCD e gestione del bene.',
+        'features' => array(
+            'Cataloguing engine ICCD e inventario',
+            'Collocazioni, movimentazioni, prestiti',
+            'Restauri e condition report',
+            'Mostre, DAM e diritti/licensing',
+        ),
+        'stripe_price_id' => null,
+        'amount' => null,
+    ),
+    'BIBLIOTECA' => array(
+        'code' => 'BIBLIOTECA',
+        'kind' => 'addon',
+        'mandatory' => false,
+        'name' => 'Add-on Biblioteca',
+        'tagline' => 'Catalogo, prestiti e OPAC pubblico.',
+        'features' => array(
+            'Catalogo, authority e copie',
+            'Prestiti, prenotazioni e utenti',
+            'OPAC pubblico',
+            'Import SBN, Z39.50, UNIMARC/MARC21',
+        ),
+        'stripe_price_id' => null,
+        'amount' => null,
+    ),
+    'REPUTATION_AI' => array(
+        'code' => 'REPUTATION_AI',
+        'kind' => 'addon',
+        'mandatory' => false,
+        'name' => 'Add-on Reputation & AI',
+        'tagline' => 'Reputazione, campagne e assistente locale.',
+        'features' => array(
+            'Sorgenti web/social autorizzate',
+            'Metriche e sentiment locale',
+            'Piani 30/90 giorni e campagne',
+            'Decision Support e Knowledge Assistant locale',
+        ),
+        'stripe_price_id' => null,
+        'amount' => null,
+    ),
+    'USER_SLOT' => array(
+        'code' => 'USER_SLOT',
+        'kind' => 'slot',
+        'mandatory' => false,
+        'name' => 'Slot utente extra',
+        'tagline' => 'Aggiungi utenti oltre i 5 inclusi.',
+        'features' => array(
+            'Acquisto incrementale',
+            'Gli utenti disattivati non contano',
+            'Inviti via email',
+        ),
+        'stripe_price_id' => null,
+        'amount' => null,
+    ),
+);

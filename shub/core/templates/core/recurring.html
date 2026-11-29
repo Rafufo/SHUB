@@ -1,0 +1,8 @@
+{% extends 'core/operations_base.html' %}{% block title %}Promemoria e ricorrenze{% endblock %}{% block body %}
+<div class="section-head"><h1>Promemoria e ricorrenze</h1><a href="../agenda/">Agenda dell’ente</a></div>
+{% if owner %}<details class="panel"{% if form.is_bound %} open{% endif %}><summary>Pianifica una ricorrenza</summary><form method="post">{% csrf_token %}{{ form.as_div }}<button name="action" value="create">Crea ricorrenza</button></form></details>{% endif %}
+<section class="panel"><h2>Prossime occorrenze</h2>{% for row,due,soon,permitted in rows %}<details{% if soon %} open{% endif %}><summary>{{ row.title }} · {{ due|date:'d/m/Y' }}{% if not row.active %} · In pausa{% endif %}</summary><p>{{ row.get_interval_display }}{% if row.owner %} · {{ row.owner.user.get_username }}{% endif %}</p>
+{% if soon and permitted %}<form method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ row.pk|stringformat:'s' }}"><input type="hidden" name="due" value="{{ due|date:'Y-m-d' }}"><label>Riscontro<input name="outcome" required maxlength="300"></label><button name="action" value="complete">Completa occorrenza</button></form>{% endif %}
+{% if owner %}<form method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ row.pk|stringformat:'s' }}"><button name="action" value="{% if row.active %}pause{% else %}resume{% endif %}">{% if row.active %}Metti in pausa{% else %}Riprendi{% endif %}</button></form>{% endif %}
+{% for item in row.completions.all %}<p>{{ item.due|date:'d/m/Y' }} · {{ item.outcome }}</p>{% endfor %}</details>{% empty %}<p>Nessuna ricorrenza.</p>{% endfor %}</section>
+{% endblock %}

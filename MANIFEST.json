@@ -1,0 +1,189 @@
+{
+  "files": [
+    {
+      "path": ".claude/hooks/continue-until-done.sh",
+      "bytes": 799
+    },
+    {
+      "path": ".claude/settings.json",
+      "bytes": 235
+    },
+    {
+      "path": ".claude/skills/accounting-safety/SKILL.md",
+      "bytes": 498
+    },
+    {
+      "path": ".claude/skills/execute-next-task/SKILL.md",
+      "bytes": 439
+    },
+    {
+      "path": ".claude/skills/gazie-extension/SKILL.md",
+      "bytes": 733
+    },
+    {
+      "path": ".claude/skills/library/SKILL.md",
+      "bytes": 319
+    },
+    {
+      "path": ".claude/skills/local-ai-ocr/SKILL.md",
+      "bytes": 540
+    },
+    {
+      "path": ".claude/skills/museum/SKILL.md",
+      "bytes": 335
+    },
+    {
+      "path": ".claude/skills/project-impact/SKILL.md",
+      "bytes": 437
+    },
+    {
+      "path": ".claude/skills/reputation-ai/SKILL.md",
+      "bytes": 408
+    },
+    {
+      "path": ".claude/skills/resume-checkpoint/SKILL.md",
+      "bytes": 467
+    },
+    {
+      "path": ".claude/skills/runts/SKILL.md",
+      "bytes": 455
+    },
+    {
+      "path": ".claude/skills/saas-billing/SKILL.md",
+      "bytes": 428
+    },
+    {
+      "path": ".claude/skills/test-gate/SKILL.md",
+      "bytes": 394
+    },
+    {
+      "path": "ACCEPTANCE_GATES.md",
+      "bytes": 2154
+    },
+    {
+      "path": "ACCOUNTING_FISCAL.md",
+      "bytes": 2794
+    },
+    {
+      "path": "AI_OCR_RUNTS.md",
+      "bytes": 3858
+    },
+    {
+      "path": "API_PUBLIC_PORTAL.md",
+      "bytes": 1463
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "bytes": 6651
+    },
+    {
+      "path": "ARCHIVE_SPEC.md",
+      "bytes": 1212
+    },
+    {
+      "path": "BILLING_TENANCY.md",
+      "bytes": 1714
+    },
+    {
+      "path": "CLAUDE.md",
+      "bytes": 4937
+    },
+    {
+      "path": "CULTURA_SPEC.md",
+      "bytes": 1198
+    },
+    {
+      "path": "ETS_SPEC.md",
+      "bytes": 1899
+    },
+    {
+      "path": "LIBRARY_SPEC.md",
+      "bytes": 1178
+    },
+    {
+      "path": "MODULES.md",
+      "bytes": 3009
+    },
+    {
+      "path": "MUSEUM_SPEC.md",
+      "bytes": 1356
+    },
+    {
+      "path": "PRODUCT_SPEC.md",
+      "bytes": 6638
+    },
+    {
+      "path": "PROJECT_IMPACT.md",
+      "bytes": 3278
+    },
+    {
+      "path": "PROMPTS/RECOVERY.md",
+      "bytes": 363
+    },
+    {
+      "path": "PROMPTS/RESUME.md",
+      "bytes": 311
+    },
+    {
+      "path": "PROMPTS/START.md",
+      "bytes": 472
+    },
+    {
+      "path": "README_FIRST.md",
+      "bytes": 3034
+    },
+    {
+      "path": "REFERENCE_SOURCES.md",
+      "bytes": 1255
+    },
+    {
+      "path": "REPUTATION_AI_SPEC.md",
+      "bytes": 1426
+    },
+    {
+      "path": "ROADMAP.md",
+      "bytes": 1737
+    },
+    {
+      "path": "SECURITY_PRIVACY.md",
+      "bytes": 1411
+    },
+    {
+      "path": "SETUP_FOR_CLAUDE.md",
+      "bytes": 1184
+    },
+    {
+      "path": "STATE/COMMANDS.json",
+      "bytes": 155
+    },
+    {
+      "path": "STATE/SESSION_LOG.md",
+      "bytes": 107
+    },
+    {
+      "path": "STATE/WORK_STATE.json",
+      "bytes": 132
+    },
+    {
+      "path": "TASK_QUEUE.json",
+      "bytes": 55233
+    },
+    {
+      "path": "TEST_MATRIX.md",
+      "bytes": 1637
+    },
+    {
+      "path": "UX_FLOW.md",
+      "bytes": 1483
+    },
+    {
+      "path": "scripts/claude-autopilot.sh",
+      "bytes": 1975
+    },
+    {
+      "path": "scripts/taskctl.py",
+      "bytes": 3838
+    }
+  ],
+  "task_count": 126
+}

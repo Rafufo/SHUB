@@ -1,0 +1,15 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Attiva i registri locali{% endblock %}
+{% block body %}
+<h1>Attiva i registri di {{ org.name }}</h1>
+<p>SHUB crea registri contabili separati per l’ente, con piano dei conti, codici IVA e condizioni di pagamento di base.</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form class="panel" method="post" action="{% url 'finance-activate' org.pk %}" data-document-review data-document-reuse>
+  {% csrf_token %}
+  {% include 'core/_organization_pdf.html' with pdf_label='Leggi l’anagrafica fiscale da PDF' pdf_profile='organization' %}
+  <label>Denominazione<input name="name" value="{{ identity.name|default:org.name }}" maxlength="50" required></label>
+  <label>Codice fiscale<input name="tax" value="{{ identity.tax }}" maxlength="16" required></label>
+  <label>Partita IVA italiana<input name="vat" value="{{ identity.vat }}" pattern="[0-9]{11}" maxlength="11" required></label>
+  <button>Attiva i registri di questo ente</button>
+</form>
+{% endblock %}

@@ -1,0 +1,21 @@
+<div class="panel">
+<h3>{{ transport.get_method_display }}{% if transport.sandbox %} · Sandbox{% endif %}</h3>
+<p>{{ transport.get_state_display }}{% if transport.reference %} · {{ transport.reference }}{% endif %}</p>
+{% if transport.recipient %}<small>PEC SdI {{ transport.recipient }}</small>{% endif %}
+{% if transport.report %}<p>{{ transport.report }}</p>{% endif %}
+{% if transport.receipt_sha256 %}<a href="?year={{ year|stringformat:'s' }}&amp;invoice={{ row.id|stringformat:'s' }}&amp;transport={{ transport.pk|stringformat:'s' }}&amp;file=receipt">Scarica ricevuta SdI</a>{% endif %}
+{% if transport.original_sha256 %}<a href="?year={{ year|stringformat:'s' }}&amp;invoice={{ row.id|stringformat:'s' }}&amp;transport={{ transport.pk|stringformat:'s' }}&amp;file=original">Scarica file trasmesso</a>{% endif %}
+{% if owner and transport.method == 'acube' and transport.state == 'submitted' and active_attempt %}
+<form method="post">{% csrf_token %}
+<input type="hidden" name="revision" value="{{ revision }}">
+<input type="hidden" name="transport" value="{{ transport.pk|stringformat:'s' }}">
+<button name="action" value="refresh_transport">Aggiorna esito A-Cube</button></form>
+{% endif %}
+{% if transport.recoverable and active_attempt %}
+<details{% if action == 'recover' %} open{% endif %}><summary>Registra prova del mancato invio</summary>
+<form method="post">{% csrf_token %}
+<input type="hidden" name="revision" value="{{ revision }}">
+<input type="hidden" name="transport" value="{{ transport.pk|stringformat:'s' }}">
+{{ forms.recover.as_div }}<button name="action" value="recover">Consenti un nuovo invio</button></form></details>
+{% endif %}
+</div>

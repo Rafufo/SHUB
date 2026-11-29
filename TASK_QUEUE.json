@@ -1,0 +1,2494 @@
+{
+  "version": 1,
+  "policy": "execute_in_order_when_dependencies_satisfied; do_not_replan",
+  "tasks": [
+    {
+      "id": "P000",
+      "phase": "0",
+      "title": "Pin GAzie 9.13 source and create reproducible dev bootstrap",
+      "depends_on": [],
+      "refs": [
+        "ARCHITECTURE.md",
+        "REFERENCE_SOURCES.md"
+      ],
+      "acceptance": [
+        "GAzie 9.13 source/version is pinned and recorded",
+        "dev bootstrap starts app and database",
+        "no CulturaETS business feature implemented yet"
+      ],
+      "tests": [
+        "install/bootstrap smoke"
+      ]
+    },
+    {
+      "id": "P001",
+      "phase": "0",
+      "title": "Discover and persist canonical build/test/lint commands",
+      "depends_on": [
+        "P000"
+      ],
+      "refs": [
+        "TEST_MATRIX.md"
+      ],
+      "acceptance": [
+        "STATE/COMMANDS.json populated with real commands or explicit null when unavailable",
+        "commands tested once"
+      ],
+      "tests": [
+        "run discovered baseline commands"
+      ]
+    },
+    {
+      "id": "P002",
+      "phase": "0",
+      "title": "Run baseline and record upstream failures without hiding them",
+      "depends_on": [
+        "P001"
+      ],
+      "refs": [
+        "TEST_MATRIX.md"
+      ],
+      "acceptance": [
+        "baseline results logged",
+        "pre-existing failures distinguished from new failures"
+      ],
+      "tests": [
+        "baseline suite"
+      ]
+    },
+    {
+      "id": "P003",
+      "phase": "0",
+      "title": "Create minimal CulturaETS module/namespace skeleton following GAzie module conventions",
+      "depends_on": [
+        "P002"
+      ],
+      "refs": [
+        "ARCHITECTURE.md",
+        "CLAUDE.md"
+      ],
+      "acceptance": [
+        "module loads without breaking GAzie",
+        "no duplicate framework introduced",
+        "one minimal health/status page reachable only to authorized admin"
+      ],
+      "tests": [
+        "module smoke"
+      ]
+    },
+    {
+      "id": "P004",
+      "phase": "0",
+      "title": "Add DB migration/version mechanism for CulturaETS additions",
+      "depends_on": [
+        "P003"
+      ],
+      "refs": [
+        "ARCHITECTURE.md"
+      ],
+      "acceptance": [
+        "clean install applies CulturaETS schema",
+        "re-run is safe",
+        "schema version recorded"
+      ],
+      "tests": [
+        "migration clean install",
+        "migration idempotency"
+      ]
+    },
+    {
+      "id": "S001",
+      "phase": "1",
+      "title": "Implement public CulturaETS layout and landing route",
+      "depends_on": [
+        "P004"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md",
+        "UX_FLOW.md"
+      ],
+      "acceptance": [
+        "public landing separate from authenticated admin",
+        "CTA register/login/pricing",
+        "responsive without placeholders"
+      ],
+      "tests": [
+        "public route smoke"
+      ]
+    },
+    {
+      "id": "S002",
+      "phase": "1",
+      "title": "Implement pricing catalog for Base, add-ons and user slots",
+      "depends_on": [
+        "S001"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md",
+        "BILLING_TENANCY.md"
+      ],
+      "acceptance": [
+        "plan/add-on definitions stored once",
+        "pricing UI reads configuration",
+        "entitlement codes stable"
+      ],
+      "tests": [
+        "pricing unit/feature"
+      ]
+    },
+    {
+      "id": "S003",
+      "phase": "1",
+      "title": "Implement organization entity mapped 1:1 to GAzie company",
+      "depends_on": [
+        "S002"
+      ],
+      "refs": [
+        "ARCHITECTURE.md",
+        "BILLING_TENANCY.md"
+      ],
+      "acceptance": [
+        "organization created transactionally with company mapping",
+        "mapping unique",
+        "current organization resolvable server-side"
+      ],
+      "tests": [
+        "organization CRUD",
+        "tenant context"
+      ]
+    },
+    {
+      "id": "S004",
+      "phase": "1",
+      "title": "Implement organization membership, Owner and permission primitives",
+      "depends_on": [
+        "S003"
+      ],
+      "refs": [
+        "BILLING_TENANCY.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "registrant can be owner",
+        "one org may have multiple users",
+        "permission checks tenant-scoped",
+        "default deny outside membership"
+      ],
+      "tests": [
+        "membership",
+        "cross-tenant denial"
+      ]
+    },
+    {
+      "id": "S005",
+      "phase": "1",
+      "title": "Implement registration flow creating user + organization + owner",
+      "depends_on": [
+        "S004"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md",
+        "UX_FLOW.md"
+      ],
+      "acceptance": [
+        "validation",
+        "transactional creation",
+        "duplicate email/CF handled",
+        "onboarding status initialized"
+      ],
+      "tests": [
+        "registration feature"
+      ]
+    },
+    {
+      "id": "S006",
+      "phase": "1",
+      "title": "Implement subscription and entitlement local data model",
+      "depends_on": [
+        "S005"
+      ],
+      "refs": [
+        "BILLING_TENANCY.md"
+      ],
+      "acceptance": [
+        "Base entitlement modeled",
+        "add-ons modeled",
+        "subscription status/time modeled",
+        "no Stripe call required to authorize each request"
+      ],
+      "tests": [
+        "entitlement unit"
+      ]
+    },
+    {
+      "id": "S007",
+      "phase": "1",
+      "title": "Implement Stripe Checkout provider",
+      "depends_on": [
+        "S006"
+      ],
+      "refs": [
+        "BILLING_TENANCY.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "checkout session binds organization and selected items",
+        "server-side price mapping",
+        "secrets env-only",
+        "failure/cancel paths"
+      ],
+      "tests": [
+        "billing provider tests"
+      ]
+    },
+    {
+      "id": "S008",
+      "phase": "1",
+      "title": "Implement verified idempotent Stripe webhooks",
+      "depends_on": [
+        "S007"
+      ],
+      "refs": [
+        "BILLING_TENANCY.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "signature verified",
+        "event id unique",
+        "replay safe",
+        "subscription projection updated transactionally"
+      ],
+      "tests": [
+        "webhook tests including replay"
+      ]
+    },
+    {
+      "id": "S009",
+      "phase": "1",
+      "title": "Implement five included user slots and extra slot entitlements",
+      "depends_on": [
+        "S008"
+      ],
+      "refs": [
+        "BILLING_TENANCY.md"
+      ],
+      "acceptance": [
+        "base_slots=5 total including owner",
+        "active+reserved cannot exceed capacity",
+        "extra slot item increases capacity",
+        "downgrade over capacity blocked"
+      ],
+      "tests": [
+        "slot rule tests"
+      ]
+    },
+    {
+      "id": "S010",
+      "phase": "1",
+      "title": "Implement invitations, acceptance, expiration and deactivation",
+      "depends_on": [
+        "S009"
+      ],
+      "refs": [
+        "BILLING_TENANCY.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "secure expiring token",
+        "reserved slot",
+        "accept joins correct tenant",
+        "deactivate releases slot",
+        "no cross-org invite abuse"
+      ],
+      "tests": [
+        "invite feature/security"
+      ]
+    },
+    {
+      "id": "S011",
+      "phase": "1",
+      "title": "Implement module entitlement middleware/guard",
+      "depends_on": [
+        "S010"
+      ],
+      "refs": [
+        "BILLING_TENANCY.md",
+        "MODULES.md"
+      ],
+      "acceptance": [
+        "module access requires organization entitlement",
+        "user permission also required",
+        "base modules always entitled under active base subscription"
+      ],
+      "tests": [
+        "entitlement+permission tests"
+      ]
+    },
+    {
+      "id": "S012",
+      "phase": "1",
+      "title": "Implement persistent onboarding state machine and redirect guard",
+      "depends_on": [
+        "S011"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md",
+        "UX_FLOW.md"
+      ],
+      "acceptance": [
+        "steps persisted",
+        "resume exact step",
+        "dashboard protected until required steps complete",
+        "billing/logout remain accessible"
+      ],
+      "tests": [
+        "onboarding guard tests"
+      ]
+    },
+    {
+      "id": "S013",
+      "phase": "1",
+      "title": "Implement onboarding organization and representative forms",
+      "depends_on": [
+        "S012"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md"
+      ],
+      "acceptance": [
+        "fields persist tenant-scoped",
+        "server validation CF/PIVA/email",
+        "representative stored historically ready"
+      ],
+      "tests": [
+        "onboarding form tests"
+      ]
+    },
+    {
+      "id": "S014",
+      "phase": "1",
+      "title": "Implement onboarding team step using slot system",
+      "depends_on": [
+        "S013"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md",
+        "BILLING_TENANCY.md"
+      ],
+      "acceptance": [
+        "up to capacity",
+        "clear slot usage",
+        "can skip invites",
+        "cannot exceed"
+      ],
+      "tests": [
+        "onboarding team tests"
+      ]
+    },
+    {
+      "id": "D001",
+      "phase": "2",
+      "title": "Implement organization document storage and immutable versions",
+      "depends_on": [
+        "S014"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "safe upload",
+        "SHA256",
+        "version chain",
+        "authorized download",
+        "previous versions retained"
+      ],
+      "tests": [
+        "upload/security/version tests"
+      ]
+    },
+    {
+      "id": "D002",
+      "phase": "2",
+      "title": "Implement text-layer extraction and deterministic OCR-needed decision",
+      "depends_on": [
+        "D001"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "digital PDF extracts text without OCR",
+        "quality rule deterministic",
+        "per-page text stored/linked"
+      ],
+      "tests": [
+        "text PDF fixture"
+      ]
+    },
+    {
+      "id": "D003",
+      "phase": "2",
+      "title": "Create local OCR service container using PaddleOCR local inference",
+      "depends_on": [
+        "D002"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md",
+        "ARCHITECTURE.md"
+      ],
+      "acceptance": [
+        "no hosted OCR credentials/API",
+        "health endpoint",
+        "image/PDF page input contract",
+        "structured page result"
+      ],
+      "tests": [
+        "OCR service unit",
+        "local smoke if available"
+      ]
+    },
+    {
+      "id": "D004",
+      "phase": "2",
+      "title": "Integrate OCR fallback into document processing job",
+      "depends_on": [
+        "D003"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "OCR only when needed",
+        "status progression",
+        "failure retry",
+        "result tenant/document scoped"
+      ],
+      "tests": [
+        "digital bypass",
+        "scanned fixture path"
+      ]
+    },
+    {
+      "id": "D005",
+      "phase": "2",
+      "title": "Implement Ollama client and health/configuration",
+      "depends_on": [
+        "D004"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "local URL configurable",
+        "no cloud provider fallback",
+        "timeouts",
+        "model names configurable",
+        "health status"
+      ],
+      "tests": [
+        "HTTP contract stub",
+        "optional local smoke"
+      ]
+    },
+    {
+      "id": "D006",
+      "phase": "2",
+      "title": "Implement document classifier with deterministic hints + Ollama fallback",
+      "depends_on": [
+        "D005"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "V1 document types supported",
+        "result has confidence/source",
+        "user can correct",
+        "no DB profile mutation"
+      ],
+      "tests": [
+        "classification fixtures"
+      ]
+    },
+    {
+      "id": "D007",
+      "phase": "2",
+      "title": "Implement JSON Schema structured extraction by document type",
+      "depends_on": [
+        "D006"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "schemas versioned",
+        "Ollama structured output used",
+        "invalid output rejected",
+        "missing value remains null/not invented"
+      ],
+      "tests": [
+        "schema validation tests"
+      ]
+    },
+    {
+      "id": "D008",
+      "phase": "2",
+      "title": "Implement normalization/validation for CF, PIVA, PEC and dates",
+      "depends_on": [
+        "D007"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "deterministic validators",
+        "invalid extracted fields flagged",
+        "raw extraction preserved"
+      ],
+      "tests": [
+        "validator unit tests"
+      ]
+    },
+    {
+      "id": "D009",
+      "phase": "2",
+      "title": "Implement extracted facts, confirmations and current profile projection",
+      "depends_on": [
+        "D008"
+      ],
+      "refs": [
+        "ARCHITECTURE.md",
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "machine extraction separate from confirmed fact",
+        "history preserved",
+        "current projection deterministic",
+        "source traceable"
+      ],
+      "tests": [
+        "fact history tests"
+      ]
+    },
+    {
+      "id": "D010",
+      "phase": "2",
+      "title": "Implement document extraction review UI",
+      "depends_on": [
+        "D009"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md",
+        "UX_FLOW.md"
+      ],
+      "acceptance": [
+        "shows current vs extracted",
+        "source/page/confidence",
+        "accept/reject/edit",
+        "batch confirmation audited"
+      ],
+      "tests": [
+        "review feature tests"
+      ]
+    },
+    {
+      "id": "D011",
+      "phase": "2",
+      "title": "Implement visura camerale schema/extraction and snapshot",
+      "depends_on": [
+        "D010"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "extracts specified fields when present",
+        "multiple visure produce versioned snapshots",
+        "latest confirmed default",
+        "raw source retained"
+      ],
+      "tests": [
+        "synthetic visura fixture"
+      ]
+    },
+    {
+      "id": "D012",
+      "phase": "2",
+      "title": "Implement document-to-document diff and timeline events",
+      "depends_on": [
+        "D011"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md",
+        "ARCHITECTURE.md"
+      ],
+      "acceptance": [
+        "shows changed fields",
+        "confirmed changes create timeline event",
+        "no event for unconfirmed AI output"
+      ],
+      "tests": [
+        "diff tests"
+      ]
+    },
+    {
+      "id": "D013",
+      "phase": "2",
+      "title": "Implement RUNTS official dataset downloader with metadata/checksum",
+      "depends_on": [
+        "D012"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md",
+        "REFERENCE_SOURCES.md"
+      ],
+      "acceptance": [
+        "official source only",
+        "publication metadata",
+        "checksum",
+        "download failure preserves old current"
+      ],
+      "tests": [
+        "HTTP fixture tests"
+      ]
+    },
+    {
+      "id": "D014",
+      "phase": "2",
+      "title": "Implement RUNTS staging parser and atomic current registry",
+      "depends_on": [
+        "D013"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "column validation",
+        "staging import",
+        "atomic promotion",
+        "CF index",
+        "bad format rejected"
+      ],
+      "tests": [
+        "xlsx fixture parser",
+        "bad schema"
+      ]
+    },
+    {
+      "id": "D015",
+      "phase": "2",
+      "title": "Implement RUNTS lookup by CF in onboarding and organization profile",
+      "depends_on": [
+        "D014"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md",
+        "PRODUCT_SPEC.md"
+      ],
+      "acceptance": [
+        "normalized CF lookup",
+        "0/1/multi result handled",
+        "data proposed not silently committed",
+        "source date visible"
+      ],
+      "tests": [
+        "lookup feature tests"
+      ]
+    },
+    {
+      "id": "D016",
+      "phase": "2",
+      "title": "Implement RUNTS organization snapshots and change timeline",
+      "depends_on": [
+        "D015"
+      ],
+      "refs": [
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "snapshot retained by observation",
+        "changes detected",
+        "current default latest",
+        "timeline audited"
+      ],
+      "tests": [
+        "snapshot change tests"
+      ]
+    },
+    {
+      "id": "D017",
+      "phase": "2",
+      "title": "Complete onboarding documents/RUNTS steps and completion transition",
+      "depends_on": [
+        "D016"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md",
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "uploads can process asynchronously",
+        "review required fields",
+        "RUNTS result integrated",
+        "onboarding completes to dashboard"
+      ],
+      "tests": [
+        "end-to-end onboarding test"
+      ]
+    },
+    {
+      "id": "U001",
+      "phase": "3",
+      "title": "Implement authenticated CulturaETS layout/topbar/sidebar",
+      "depends_on": [
+        "D017"
+      ],
+      "refs": [
+        "UX_FLOW.md",
+        "PRODUCT_SPEC.md"
+      ],
+      "acceptance": [
+        "consistent layout",
+        "tenant name",
+        "responsive sidebar",
+        "no inaccessible module links"
+      ],
+      "tests": [
+        "render/access tests"
+      ]
+    },
+    {
+      "id": "U002",
+      "phase": "3",
+      "title": "Implement dynamic sidebar by entitlements and permissions",
+      "depends_on": [
+        "U001"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md",
+        "MODULES.md",
+        "BILLING_TENANCY.md"
+      ],
+      "acceptance": [
+        "base groups visible",
+        "add-ons only entitled",
+        "permissions hide actions",
+        "no placeholder links"
+      ],
+      "tests": [
+        "menu matrix tests"
+      ]
+    },
+    {
+      "id": "U003",
+      "phase": "3",
+      "title": "Implement dashboard counter query layer",
+      "depends_on": [
+        "U002"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md",
+        "UX_FLOW.md"
+      ],
+      "acceptance": [
+        "real tenant-scoped counts/totals",
+        "efficient queries",
+        "empty state zeros not fake values"
+      ],
+      "tests": [
+        "counter query tests",
+        "cross-tenant"
+      ]
+    },
+    {
+      "id": "U004",
+      "phase": "3",
+      "title": "Implement dashboard UI and quick actions",
+      "depends_on": [
+        "U003"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md",
+        "UX_FLOW.md"
+      ],
+      "acceptance": [
+        "required base widgets",
+        "quick actions permission-aware",
+        "responsive"
+      ],
+      "tests": [
+        "dashboard feature"
+      ]
+    },
+    {
+      "id": "U005",
+      "phase": "3",
+      "title": "Expose/adapt GAzie anagrafiche in CulturaETS navigation",
+      "depends_on": [
+        "U004"
+      ],
+      "refs": [
+        "MODULES.md",
+        "ARCHITECTURE.md"
+      ],
+      "acceptance": [
+        "no duplicated customer/supplier master data",
+        "tenant mapping correct",
+        "CulturaETS layout entry points coherent"
+      ],
+      "tests": [
+        "anagrafica smoke"
+      ]
+    },
+    {
+      "id": "U006",
+      "phase": "3",
+      "title": "Expose/adapt products and services",
+      "depends_on": [
+        "U005"
+      ],
+      "refs": [
+        "MODULES.md"
+      ],
+      "acceptance": [
+        "existing product/service logic reused",
+        "tenant-safe",
+        "CulturaETS navigation coherent"
+      ],
+      "tests": [
+        "product/service smoke"
+      ]
+    },
+    {
+      "id": "U007",
+      "phase": "3",
+      "title": "Expose/adapt commercial documents including proforma behavior",
+      "depends_on": [
+        "U006"
+      ],
+      "refs": [
+        "PRODUCT_SPEC.md",
+        "ACCOUNTING_FISCAL.md"
+      ],
+      "acceptance": [
+        "preventivo/ordine/DDT/fattura/nota credito reachable",
+        "proforma non-fiscal if added",
+        "no duplicate fiscal posting"
+      ],
+      "tests": [
+        "document flow tests"
+      ]
+    },
+    {
+      "id": "U008",
+      "phase": "3",
+      "title": "Expose/adapt prima nota, pdc, scadenzario, bank/cash and assets",
+      "depends_on": [
+        "U007"
+      ],
+      "refs": [
+        "ACCOUNTING_FISCAL.md"
+      ],
+      "acceptance": [
+        "existing accounting reused",
+        "permission/tenant",
+        "no second ledger"
+      ],
+      "tests": [
+        "accounting smoke/quadrature"
+      ]
+    },
+    {
+      "id": "U009",
+      "phase": "3",
+      "title": "Implement/complete Libro Mastro view/report from existing ledger",
+      "depends_on": [
+        "U008"
+      ],
+      "refs": [
+        "ACCOUNTING_FISCAL.md"
+      ],
+      "acceptance": [
+        "account filter",
+        "date/exercise",
+        "opening balance",
+        "chronological debit/credit",
+        "running balance",
+        "document reference",
+        "export"
+      ],
+      "tests": [
+        "ledger master calculation/report"
+      ]
+    },
+    {
+      "id": "U010",
+      "phase": "3",
+      "title": "Expose Libro Giornale, IVA and balance/situations with clear status labels",
+      "depends_on": [
+        "U009"
+      ],
+      "refs": [
+        "ACCOUNTING_FISCAL.md"
+      ],
+      "acceptance": [
+        "reports available",
+        "no false legal-validity claim",
+        "exercise filters",
+        "tenant-safe"
+      ],
+      "tests": [
+        "report smoke"
+      ]
+    },
+    {
+      "id": "U011",
+      "phase": "3",
+      "title": "Regression gate for core accounting/document flows",
+      "depends_on": [
+        "U010"
+      ],
+      "refs": [
+        "TEST_MATRIX.md",
+        "ACCEPTANCE_GATES.md"
+      ],
+      "acceptance": [
+        "Gate 3 accounting/document subset green",
+        "no duplicate posting introduced"
+      ],
+      "tests": [
+        "accounting regression suite"
+      ]
+    },
+    {
+      "id": "I001",
+      "phase": "4",
+      "title": "Implement CulturaETS project extension linked to existing project/commessa if reusable",
+      "depends_on": [
+        "U011"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md",
+        "ARCHITECTURE.md"
+      ],
+      "acceptance": [
+        "project tenant-scoped",
+        "status/period/responsible/budget",
+        "no duplicate existing project entity when reusable"
+      ],
+      "tests": [
+        "project CRUD"
+      ]
+    },
+    {
+      "id": "I002",
+      "phase": "4",
+      "title": "Implement project objectives",
+      "depends_on": [
+        "I001"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md"
+      ],
+      "acceptance": [
+        "output/outcome/impact levels",
+        "project relationship",
+        "CRUD/audit"
+      ],
+      "tests": [
+        "objective tests"
+      ]
+    },
+    {
+      "id": "I003",
+      "phase": "4",
+      "title": "Implement indicators",
+      "depends_on": [
+        "I002"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md"
+      ],
+      "acceptance": [
+        "type/category/unit/baseline/target/direction/method/source/weight",
+        "validation edge cases"
+      ],
+      "tests": [
+        "indicator tests"
+      ]
+    },
+    {
+      "id": "I004",
+      "phase": "4",
+      "title": "Implement immutable measurements and evidence",
+      "depends_on": [
+        "I003"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md"
+      ],
+      "acceptance": [
+        "new measurement rows not overwrite",
+        "evidence/source/sample/confidence",
+        "tenant-safe"
+      ],
+      "tests": [
+        "measurement tests"
+      ]
+    },
+    {
+      "id": "I005",
+      "phase": "4",
+      "title": "Implement event/activity domain linked to project",
+      "depends_on": [
+        "I004"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md",
+        "PRODUCT_SPEC.md"
+      ],
+      "acceptance": [
+        "event dates/location/capacity/participants/cost/revenue",
+        "project optional link",
+        "activity contribution support"
+      ],
+      "tests": [
+        "event CRUD"
+      ]
+    },
+    {
+      "id": "I006",
+      "phase": "4",
+      "title": "Implement participant aggregate metrics and audience classifications",
+      "depends_on": [
+        "I005"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "first-time/returning/local aggregates",
+        "no unnecessary PII",
+        "denominators persisted/derivable"
+      ],
+      "tests": [
+        "metric unit tests"
+      ]
+    },
+    {
+      "id": "I007",
+      "phase": "4",
+      "title": "Implement survey templates, T0/T1/T2 response capture",
+      "depends_on": [
+        "I006"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "question types",
+        "measurement moment",
+        "project/event link",
+        "privacy controls"
+      ],
+      "tests": [
+        "survey feature"
+      ]
+    },
+    {
+      "id": "I008",
+      "phase": "4",
+      "title": "Implement indicator formula engine V1",
+      "depends_on": [
+        "I007"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md"
+      ],
+      "acceptance": [
+        "specified formulas",
+        "zero denominator handled",
+        "percent aggregation mathematically correct",
+        "tested"
+      ],
+      "tests": [
+        "formula unit suite"
+      ]
+    },
+    {
+      "id": "I009",
+      "phase": "4",
+      "title": "Implement project dashboard",
+      "depends_on": [
+        "I008"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md",
+        "UX_FLOW.md"
+      ],
+      "acceptance": [
+        "progress/economy/people/output/outcome/impact/evidence/alerts",
+        "real data",
+        "missing-data states"
+      ],
+      "tests": [
+        "project dashboard feature"
+      ]
+    },
+    {
+      "id": "I010",
+      "phase": "4",
+      "title": "Implement event dashboard/evaluation",
+      "depends_on": [
+        "I009"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md"
+      ],
+      "acceptance": [
+        "attendance/cost/new audience/survey/indicator contribution",
+        "real data",
+        "comparison target"
+      ],
+      "tests": [
+        "event dashboard feature"
+      ]
+    },
+    {
+      "id": "I011",
+      "phase": "4",
+      "title": "Implement evaluation report export",
+      "depends_on": [
+        "I010"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md"
+      ],
+      "acceptance": [
+        "required sections",
+        "baseline target result",
+        "limitations/confidence",
+        "no unsupported causal language"
+      ],
+      "tests": [
+        "report content test"
+      ]
+    },
+    {
+      "id": "I012",
+      "phase": "4",
+      "title": "Projects/Events acceptance gate",
+      "depends_on": [
+        "I011"
+      ],
+      "refs": [
+        "ACCEPTANCE_GATES.md",
+        "TEST_MATRIX.md"
+      ],
+      "acceptance": [
+        "Gate 4 green"
+      ],
+      "tests": [
+        "phase 4 suite"
+      ]
+    },
+    {
+      "id": "E001",
+      "phase": "5",
+      "title": "Implement ETS entitlement/module shell and profile fields via facts",
+      "depends_on": [
+        "I012"
+      ],
+      "refs": [
+        "ETS_SPEC.md",
+        "MODULES.md"
+      ],
+      "acceptance": [
+        "only entitled org",
+        "ETS facts historical",
+        "no duplicate organization master"
+      ],
+      "tests": [
+        "ETS access/profile tests"
+      ]
+    },
+    {
+      "id": "E002",
+      "phase": "5",
+      "title": "Implement governance bodies, mandates, offices and appointments",
+      "depends_on": [
+        "E001"
+      ],
+      "refs": [
+        "ETS_SPEC.md"
+      ],
+      "acceptance": [
+        "effective-dated",
+        "historical lookup by date",
+        "documents/audit"
+      ],
+      "tests": [
+        "governance tests"
+      ]
+    },
+    {
+      "id": "E003",
+      "phase": "5",
+      "title": "Implement meetings, attendance, proxies, resolutions and minutes",
+      "depends_on": [
+        "E002"
+      ],
+      "refs": [
+        "ETS_SPEC.md"
+      ],
+      "acceptance": [
+        "workflow/data links",
+        "permission",
+        "minutes document"
+      ],
+      "tests": [
+        "meeting tests"
+      ]
+    },
+    {
+      "id": "E004",
+      "phase": "5",
+      "title": "Implement memberships/soci extension on existing anagrafiche",
+      "depends_on": [
+        "E003"
+      ],
+      "refs": [
+        "ETS_SPEC.md"
+      ],
+      "acceptance": [
+        "no duplicate person",
+        "membership history",
+        "categories/fees/voting eligibility"
+      ],
+      "tests": [
+        "membership tests"
+      ]
+    },
+    {
+      "id": "E005",
+      "phase": "5",
+      "title": "Implement volunteers profiles, insurance, skills, hours and reimbursements",
+      "depends_on": [
+        "E004"
+      ],
+      "refs": [
+        "ETS_SPEC.md"
+      ],
+      "acceptance": [
+        "history",
+        "project/event links",
+        "insurance expiry",
+        "hours"
+      ],
+      "tests": [
+        "volunteer tests"
+      ]
+    },
+    {
+      "id": "E006",
+      "phase": "5",
+      "title": "Implement RegulatoryRule versioned model and evaluator primitives",
+      "depends_on": [
+        "E005"
+      ],
+      "refs": [
+        "ETS_SPEC.md"
+      ],
+      "acceptance": [
+        "version/effective dates/source",
+        "conditions structured",
+        "no scattered hardcoded rules"
+      ],
+      "tests": [
+        "rule evaluation unit"
+      ]
+    },
+    {
+      "id": "E007",
+      "phase": "5",
+      "title": "Implement compliance obligations, deadlines, checklist and alerts",
+      "depends_on": [
+        "E006"
+      ],
+      "refs": [
+        "ETS_SPEC.md"
+      ],
+      "acceptance": [
+        "generated from rule version",
+        "status/responsible/evidence",
+        "dashboard alerts"
+      ],
+      "tests": [
+        "compliance tests"
+      ]
+    },
+    {
+      "id": "E008",
+      "phase": "5",
+      "title": "Implement ETS reporting schema/version and account mapping",
+      "depends_on": [
+        "E007"
+      ],
+      "refs": [
+        "ETS_SPEC.md",
+        "ACCOUNTING_FISCAL.md"
+      ],
+      "acceptance": [
+        "ledger remains source",
+        "mapping validated",
+        "unmapped accounts flagged",
+        "schema versioned"
+      ],
+      "tests": [
+        "mapping tests"
+      ]
+    },
+    {
+      "id": "E009",
+      "phase": "5",
+      "title": "Implement ETS report wizard/calculation/freeze/export foundation",
+      "depends_on": [
+        "E008"
+      ],
+      "refs": [
+        "ETS_SPEC.md"
+      ],
+      "acceptance": [
+        "applicability from rules/config",
+        "review issues",
+        "freeze snapshot",
+        "no mutation ledger"
+      ],
+      "tests": [
+        "report calc tests"
+      ]
+    },
+    {
+      "id": "E010",
+      "phase": "5",
+      "title": "Implement fundraising campaigns/donations metrics",
+      "depends_on": [
+        "E009"
+      ],
+      "refs": [
+        "ETS_SPEC.md"
+      ],
+      "acceptance": [
+        "campaign/goal/cost/donations",
+        "CRM/anagrafiche reused",
+        "metrics"
+      ],
+      "tests": [
+        "fundraising tests"
+      ]
+    },
+    {
+      "id": "E011",
+      "phase": "5",
+      "title": "Implement transparency/social-reporting data foundation",
+      "depends_on": [
+        "E010"
+      ],
+      "refs": [
+        "ETS_SPEC.md"
+      ],
+      "acceptance": [
+        "selectable publishable data",
+        "draft AI text only if used",
+        "privacy"
+      ],
+      "tests": [
+        "visibility tests"
+      ]
+    },
+    {
+      "id": "E012",
+      "phase": "5",
+      "title": "ETS acceptance gate",
+      "depends_on": [
+        "E011"
+      ],
+      "refs": [
+        "ACCEPTANCE_GATES.md"
+      ],
+      "acceptance": [
+        "Gate 5 green"
+      ],
+      "tests": [
+        "phase 5 suite"
+      ]
+    },
+    {
+      "id": "C001",
+      "phase": "6",
+      "title": "Implement cultural stakeholder roles/relations on existing anagrafiche",
+      "depends_on": [
+        "E012"
+      ],
+      "refs": [
+        "CULTURA_SPEC.md"
+      ],
+      "acceptance": [
+        "no duplicate master",
+        "multi-role",
+        "relationship history"
+      ],
+      "tests": [
+        "stakeholder tests"
+      ]
+    },
+    {
+      "id": "C002",
+      "phase": "6",
+      "title": "Implement cultural places",
+      "depends_on": [
+        "C001"
+      ],
+      "refs": [
+        "CULTURA_SPEC.md"
+      ],
+      "acceptance": [
+        "place CRUD",
+        "organization relationship",
+        "documents",
+        "accessibility basic"
+      ],
+      "tests": [
+        "place tests"
+      ]
+    },
+    {
+      "id": "C003",
+      "phase": "6",
+      "title": "Implement education activity extensions and school/group bookings",
+      "depends_on": [
+        "C002"
+      ],
+      "refs": [
+        "CULTURA_SPEC.md",
+        "PROJECT_IMPACT.md"
+      ],
+      "acceptance": [
+        "targets/school/group/operator/materials",
+        "event/project integration",
+        "evaluation link"
+      ],
+      "tests": [
+        "education tests"
+      ]
+    },
+    {
+      "id": "C004",
+      "phase": "6",
+      "title": "Implement publics/audience aggregate analytics",
+      "depends_on": [
+        "C003"
+      ],
+      "refs": [
+        "CULTURA_SPEC.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "aggregates",
+        "minimal PII",
+        "project/event filters"
+      ],
+      "tests": [
+        "audience tests"
+      ]
+    },
+    {
+      "id": "C005",
+      "phase": "6",
+      "title": "Implement funding opportunities/applications/project linkage",
+      "depends_on": [
+        "C004"
+      ],
+      "refs": [
+        "CULTURA_SPEC.md"
+      ],
+      "acceptance": [
+        "funder/deadline/requirements/amount/cofinance/status",
+        "documents/partners/project"
+      ],
+      "tests": [
+        "funding CRUD"
+      ]
+    },
+    {
+      "id": "C006",
+      "phase": "6",
+      "title": "Implement local AI bando extraction/eligibility draft",
+      "depends_on": [
+        "C005"
+      ],
+      "refs": [
+        "CULTURA_SPEC.md",
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "Ollama local",
+        "requirements/evidence",
+        "confidence",
+        "draft not official decision"
+      ],
+      "tests": [
+        "AI contract fixture"
+      ]
+    },
+    {
+      "id": "C007",
+      "phase": "6",
+      "title": "Implement sponsorship/partnership agreements and value tracking",
+      "depends_on": [
+        "C006"
+      ],
+      "refs": [
+        "CULTURA_SPEC.md"
+      ],
+      "acceptance": [
+        "CRM reuse",
+        "cash/in-kind",
+        "project",
+        "contract/doc",
+        "expiry/renewal"
+      ],
+      "tests": [
+        "partnership tests"
+      ]
+    },
+    {
+      "id": "C008",
+      "phase": "6",
+      "title": "Implement organization-level cultural impact aggregation",
+      "depends_on": [
+        "C007"
+      ],
+      "refs": [
+        "PROJECT_IMPACT.md",
+        "CULTURA_SPEC.md"
+      ],
+      "acceptance": [
+        "event->project->organization",
+        "correct denominators",
+        "period filter"
+      ],
+      "tests": [
+        "aggregation tests"
+      ]
+    },
+    {
+      "id": "C009",
+      "phase": "6",
+      "title": "Cultura acceptance gate",
+      "depends_on": [
+        "C008"
+      ],
+      "refs": [
+        "ACCEPTANCE_GATES.md"
+      ],
+      "acceptance": [
+        "Gate 6 green"
+      ],
+      "tests": [
+        "phase 6 suite"
+      ]
+    },
+    {
+      "id": "M001",
+      "phase": "7",
+      "title": "Implement museum entitlement and collection core",
+      "depends_on": [
+        "C009"
+      ],
+      "refs": [
+        "MUSEUM_SPEC.md"
+      ],
+      "acceptance": [
+        "collections and catalog records tenant-scoped",
+        "draft workflow"
+      ],
+      "tests": [
+        "collection tests"
+      ]
+    },
+    {
+      "id": "M002",
+      "phase": "7",
+      "title": "Implement cataloguing schema/version/field engine",
+      "depends_on": [
+        "M001"
+      ],
+      "refs": [
+        "MUSEUM_SPEC.md"
+      ],
+      "acceptance": [
+        "schema version",
+        "sections/fields/repeatability/required/vocab refs",
+        "no hardcoded one-schema table"
+      ],
+      "tests": [
+        "schema engine tests"
+      ]
+    },
+    {
+      "id": "M003",
+      "phase": "7",
+      "title": "Implement catalog record dynamic values and validation",
+      "depends_on": [
+        "M002"
+      ],
+      "refs": [
+        "MUSEUM_SPEC.md"
+      ],
+      "acceptance": [
+        "typed values",
+        "repeatability",
+        "required checks",
+        "record tied to schema version"
+      ],
+      "tests": [
+        "catalog validation tests"
+      ]
+    },
+    {
+      "id": "M004",
+      "phase": "7",
+      "title": "Implement ICCD schema import foundation from curated official definition files",
+      "depends_on": [
+        "M003"
+      ],
+      "refs": [
+        "MUSEUM_SPEC.md",
+        "REFERENCE_SOURCES.md"
+      ],
+      "acceptance": [
+        "importer does not invent fields",
+        "source/version stored",
+        "repeat import safe"
+      ],
+      "tests": [
+        "schema import fixture"
+      ]
+    },
+    {
+      "id": "M005",
+      "phase": "7",
+      "title": "Implement inventory, locations and movement history",
+      "depends_on": [
+        "M004"
+      ],
+      "refs": [
+        "MUSEUM_SPEC.md"
+      ],
+      "acceptance": [
+        "current location derived",
+        "movement history immutable",
+        "workflow"
+      ],
+      "tests": [
+        "movement tests"
+      ]
+    },
+    {
+      "id": "M006",
+      "phase": "7",
+      "title": "Implement loans and condition reports",
+      "depends_on": [
+        "M005"
+      ],
+      "refs": [
+        "MUSEUM_SPEC.md"
+      ],
+      "acceptance": [
+        "out/in reports",
+        "dates/borrower/insurance/docs",
+        "workflow audit"
+      ],
+      "tests": [
+        "loan workflow tests"
+      ]
+    },
+    {
+      "id": "M007",
+      "phase": "7",
+      "title": "Implement conservation/restoration records",
+      "depends_on": [
+        "M006"
+      ],
+      "refs": [
+        "MUSEUM_SPEC.md"
+      ],
+      "acceptance": [
+        "condition/treatment/provider/dates/docs",
+        "history"
+      ],
+      "tests": [
+        "conservation tests"
+      ]
+    },
+    {
+      "id": "M008",
+      "phase": "7",
+      "title": "Implement DAM originals/derivatives/metadata",
+      "depends_on": [
+        "M007"
+      ],
+      "refs": [
+        "MUSEUM_SPEC.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "original immutable",
+        "derivative relation",
+        "rights metadata",
+        "authorized access"
+      ],
+      "tests": [
+        "DAM tests"
+      ]
+    },
+    {
+      "id": "M009",
+      "phase": "7",
+      "title": "Implement rights/licensing",
+      "depends_on": [
+        "M008"
+      ],
+      "refs": [
+        "MUSEUM_SPEC.md"
+      ],
+      "acceptance": [
+        "rights holder/license/dates/restrictions/source doc",
+        "publication gate"
+      ],
+      "tests": [
+        "rights tests"
+      ]
+    },
+    {
+      "id": "M010",
+      "phase": "7",
+      "title": "Museum acceptance gate",
+      "depends_on": [
+        "M009"
+      ],
+      "refs": [
+        "ACCEPTANCE_GATES.md"
+      ],
+      "acceptance": [
+        "Gate 7 green"
+      ],
+      "tests": [
+        "phase 7 suite"
+      ]
+    },
+    {
+      "id": "AR001",
+      "phase": "8A",
+      "title": "Implement archival repository/fonds/series/unit hierarchy",
+      "depends_on": [
+        "M010"
+      ],
+      "refs": [
+        "ARCHIVE_SPEC.md"
+      ],
+      "acceptance": [
+        "hierarchy tenant-scoped",
+        "parent levels supported",
+        "cycle prevention",
+        "visibility field"
+      ],
+      "tests": [
+        "archive hierarchy tests"
+      ]
+    },
+    {
+      "id": "AR002",
+      "phase": "8A",
+      "title": "Implement archival producers/authorities and relationships",
+      "depends_on": [
+        "AR001"
+      ],
+      "refs": [
+        "ARCHIVE_SPEC.md"
+      ],
+      "acceptance": [
+        "producer records linked without duplicating organization/contact where reusable",
+        "relationship history"
+      ],
+      "tests": [
+        "archive authority tests"
+      ]
+    },
+    {
+      "id": "AR003",
+      "phase": "8A",
+      "title": "Implement archival digital representations using DAM",
+      "depends_on": [
+        "AR002"
+      ],
+      "refs": [
+        "ARCHIVE_SPEC.md",
+        "MUSEUM_SPEC.md"
+      ],
+      "acceptance": [
+        "DAM reused",
+        "no duplicate binary store",
+        "access restrictions enforced"
+      ],
+      "tests": [
+        "archive asset tests"
+      ]
+    },
+    {
+      "id": "AR004",
+      "phase": "8A",
+      "title": "Implement archive search/filter and public visibility projection",
+      "depends_on": [
+        "AR003"
+      ],
+      "refs": [
+        "ARCHIVE_SPEC.md"
+      ],
+      "acceptance": [
+        "hierarchical search",
+        "date/producer/level filters",
+        "public excludes restricted records"
+      ],
+      "tests": [
+        "archive search/security"
+      ]
+    },
+    {
+      "id": "AR005",
+      "phase": "8A",
+      "title": "Archive acceptance gate",
+      "depends_on": [
+        "AR004"
+      ],
+      "refs": [
+        "ACCEPTANCE_GATES.md"
+      ],
+      "acceptance": [
+        "Gate 8A green"
+      ],
+      "tests": [
+        "archive phase suite"
+      ]
+    },
+    {
+      "id": "L001",
+      "phase": "8",
+      "title": "Implement library entitlement and bibliographic core",
+      "depends_on": [
+        "AR005"
+      ],
+      "refs": [
+        "LIBRARY_SPEC.md"
+      ],
+      "acceptance": [
+        "record/authors-authority foundation/identifiers",
+        "tenant"
+      ],
+      "tests": [
+        "bibliographic tests"
+      ]
+    },
+    {
+      "id": "L002",
+      "phase": "8",
+      "title": "Implement holdings/copies/inventory/location",
+      "depends_on": [
+        "L001"
+      ],
+      "refs": [
+        "LIBRARY_SPEC.md"
+      ],
+      "acceptance": [
+        "copy separate from bibliographic record",
+        "unique inventory per org",
+        "status"
+      ],
+      "tests": [
+        "holding tests"
+      ]
+    },
+    {
+      "id": "L003",
+      "phase": "8",
+      "title": "Implement patrons and circulation",
+      "depends_on": [
+        "L002"
+      ],
+      "refs": [
+        "LIBRARY_SPEC.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "checkout/due/return/renew",
+        "availability",
+        "permission/privacy"
+      ],
+      "tests": [
+        "circulation tests"
+      ]
+    },
+    {
+      "id": "L004",
+      "phase": "8",
+      "title": "Implement Z39.50 client adapter and SBN search",
+      "depends_on": [
+        "L003"
+      ],
+      "refs": [
+        "LIBRARY_SPEC.md"
+      ],
+      "acceptance": [
+        "search ISBN/title/author",
+        "timeout/error handling",
+        "raw result retained",
+        "no fake data"
+      ],
+      "tests": [
+        "protocol adapter fixture/integration where available"
+      ]
+    },
+    {
+      "id": "L005",
+      "phase": "8",
+      "title": "Implement UNIMARC/MARC21 mapping/import review",
+      "depends_on": [
+        "L004"
+      ],
+      "refs": [
+        "LIBRARY_SPEC.md"
+      ],
+      "acceptance": [
+        "mapping traceable",
+        "user selects result",
+        "local holding fields separate"
+      ],
+      "tests": [
+        "MARC fixture tests"
+      ]
+    },
+    {
+      "id": "L006",
+      "phase": "8",
+      "title": "Implement public OPAC search/detail/availability",
+      "depends_on": [
+        "L005"
+      ],
+      "refs": [
+        "LIBRARY_SPEC.md",
+        "UX_FLOW.md"
+      ],
+      "acceptance": [
+        "public routes",
+        "filters",
+        "no private patron data",
+        "availability correct"
+      ],
+      "tests": [
+        "OPAC feature"
+      ]
+    },
+    {
+      "id": "L006A",
+      "phase": "8",
+      "title": "Implement library read API for CMS/OPAC consumers",
+      "depends_on": [
+        "L006"
+      ],
+      "refs": [
+        "LIBRARY_SPEC.md",
+        "API_PUBLIC_PORTAL.md"
+      ],
+      "acceptance": [
+        "tenant/private API and public catalog projection",
+        "pagination/filter",
+        "no patron history leakage"
+      ],
+      "tests": [
+        "library API tests"
+      ]
+    },
+    {
+      "id": "L007",
+      "phase": "8",
+      "title": "Library acceptance gate",
+      "depends_on": [
+        "L006A"
+      ],
+      "refs": [
+        "ACCEPTANCE_GATES.md"
+      ],
+      "acceptance": [
+        "Gate 8 green"
+      ],
+      "tests": [
+        "phase 8 suite"
+      ]
+    },
+    {
+      "id": "API001",
+      "phase": "8B",
+      "title": "Implement common CulturaETS REST API auth, scopes, pagination and errors",
+      "depends_on": [
+        "L007"
+      ],
+      "refs": [
+        "API_PUBLIC_PORTAL.md",
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "token/app auth",
+        "tenant scope",
+        "rate limit",
+        "stable errors",
+        "pagination"
+      ],
+      "tests": [
+        "API auth/security"
+      ]
+    },
+    {
+      "id": "API002",
+      "phase": "8B",
+      "title": "Implement project/event public and tenant API endpoints",
+      "depends_on": [
+        "API001"
+      ],
+      "refs": [
+        "API_PUBLIC_PORTAL.md",
+        "PROJECT_IMPACT.md"
+      ],
+      "acceptance": [
+        "tenant CRUD/read where permitted",
+        "public only published fields",
+        "filters"
+      ],
+      "tests": [
+        "project/event API tests"
+      ]
+    },
+    {
+      "id": "API003",
+      "phase": "8B",
+      "title": "Implement museum and archive API/public projections",
+      "depends_on": [
+        "API002"
+      ],
+      "refs": [
+        "API_PUBLIC_PORTAL.md",
+        "MUSEUM_SPEC.md",
+        "ARCHIVE_SPEC.md"
+      ],
+      "acceptance": [
+        "rights/visibility respected",
+        "published records/assets only",
+        "pagination"
+      ],
+      "tests": [
+        "museum/archive API security"
+      ]
+    },
+    {
+      "id": "API004",
+      "phase": "8B",
+      "title": "Implement organization public profile and configurable public portal shell",
+      "depends_on": [
+        "API003"
+      ],
+      "refs": [
+        "API_PUBLIC_PORTAL.md",
+        "UX_FLOW.md"
+      ],
+      "acceptance": [
+        "public profile uses approved fields",
+        "projects/events/patrimony sections configurable",
+        "no private data"
+      ],
+      "tests": [
+        "public portal feature"
+      ]
+    },
+    {
+      "id": "API005",
+      "phase": "8B",
+      "title": "Implement open-data export foundation and CMS integration documentation endpoint",
+      "depends_on": [
+        "API004"
+      ],
+      "refs": [
+        "API_PUBLIC_PORTAL.md"
+      ],
+      "acceptance": [
+        "JSON/CSV export for allowed datasets",
+        "rights/visibility gate",
+        "machine-readable API discovery/basic docs"
+      ],
+      "tests": [
+        "export tests"
+      ]
+    },
+    {
+      "id": "API006",
+      "phase": "8B",
+      "title": "API/Public portal acceptance gate",
+      "depends_on": [
+        "API005"
+      ],
+      "refs": [
+        "ACCEPTANCE_GATES.md"
+      ],
+      "acceptance": [
+        "Gate 9A green"
+      ],
+      "tests": [
+        "API/public phase suite"
+      ]
+    },
+    {
+      "id": "R001",
+      "phase": "9",
+      "title": "Implement Reputation add-on source/connector model",
+      "depends_on": [
+        "API006"
+      ],
+      "refs": [
+        "REPUTATION_AI_SPEC.md"
+      ],
+      "acceptance": [
+        "authorized source definitions",
+        "sync status",
+        "credentials secure"
+      ],
+      "tests": [
+        "connector model tests"
+      ]
+    },
+    {
+      "id": "R002",
+      "phase": "9",
+      "title": "Implement normalized reputation metric store",
+      "depends_on": [
+        "R001"
+      ],
+      "refs": [
+        "REPUTATION_AI_SPEC.md"
+      ],
+      "acceptance": [
+        "source/time/metric/value",
+        "tenant",
+        "dedupe"
+      ],
+      "tests": [
+        "metric tests"
+      ]
+    },
+    {
+      "id": "R003",
+      "phase": "9",
+      "title": "Implement local Ollama sentiment/topic processing pipeline",
+      "depends_on": [
+        "R002"
+      ],
+      "refs": [
+        "REPUTATION_AI_SPEC.md",
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "local only",
+        "batched/cache",
+        "model/version stored",
+        "structured output"
+      ],
+      "tests": [
+        "NLP fixture tests"
+      ]
+    },
+    {
+      "id": "R004",
+      "phase": "9",
+      "title": "Implement explainable reputation dashboard/score",
+      "depends_on": [
+        "R003"
+      ],
+      "refs": [
+        "REPUTATION_AI_SPEC.md"
+      ],
+      "acceptance": [
+        "components/weights/period/confidence",
+        "missing data explicit",
+        "no magic opaque score"
+      ],
+      "tests": [
+        "score unit/dashboard"
+      ]
+    },
+    {
+      "id": "R005",
+      "phase": "9",
+      "title": "Implement AI strategy and campaign drafts",
+      "depends_on": [
+        "R004"
+      ],
+      "refs": [
+        "REPUTATION_AI_SPEC.md"
+      ],
+      "acceptance": [
+        "30/90 plan and campaign model",
+        "local Ollama",
+        "draft status",
+        "source metrics references"
+      ],
+      "tests": [
+        "campaign generation contract"
+      ]
+    },
+    {
+      "id": "R006",
+      "phase": "9",
+      "title": "Implement campaign human approval workflow",
+      "depends_on": [
+        "R005"
+      ],
+      "refs": [
+        "REPUTATION_AI_SPEC.md"
+      ],
+      "acceptance": [
+        "draft/review/approved/scheduled/published/results",
+        "no autopublish without approval"
+      ],
+      "tests": [
+        "workflow tests"
+      ]
+    },
+    {
+      "id": "R007",
+      "phase": "9",
+      "title": "Implement Decision Support alternatives/criteria/weights/scoring",
+      "depends_on": [
+        "R006"
+      ],
+      "refs": [
+        "REPUTATION_AI_SPEC.md"
+      ],
+      "acceptance": [
+        "deterministic score",
+        "evidence",
+        "AI explanation optional local",
+        "sensitivity basic"
+      ],
+      "tests": [
+        "DSS unit tests"
+      ]
+    },
+    {
+      "id": "R008",
+      "phase": "9",
+      "title": "Implement local embeddings/vector index abstraction",
+      "depends_on": [
+        "R007"
+      ],
+      "refs": [
+        "REPUTATION_AI_SPEC.md",
+        "AI_OCR_RUNTS.md"
+      ],
+      "acceptance": [
+        "Ollama embeddings",
+        "tenant separation",
+        "chunk/source ids",
+        "reindex"
+      ],
+      "tests": [
+        "embedding client stub/index tests"
+      ]
+    },
+    {
+      "id": "R009",
+      "phase": "9",
+      "title": "Implement organization Knowledge RAG with source references",
+      "depends_on": [
+        "R008"
+      ],
+      "refs": [
+        "REPUTATION_AI_SPEC.md"
+      ],
+      "acceptance": [
+        "retrieval tenant-safe",
+        "answer local Ollama",
+        "source refs",
+        "no-source behavior says insufficient evidence"
+      ],
+      "tests": [
+        "RAG fixture tests"
+      ]
+    },
+    {
+      "id": "R010",
+      "phase": "9",
+      "title": "Reputation/AI acceptance gate",
+      "depends_on": [
+        "R009"
+      ],
+      "refs": [
+        "ACCEPTANCE_GATES.md"
+      ],
+      "acceptance": [
+        "Gate 9 green"
+      ],
+      "tests": [
+        "phase 9 suite"
+      ]
+    },
+    {
+      "id": "H001",
+      "phase": "10",
+      "title": "Complete cross-tenant security regression suite",
+      "depends_on": [
+        "R010"
+      ],
+      "refs": [
+        "SECURITY_PRIVACY.md",
+        "TEST_MATRIX.md"
+      ],
+      "acceptance": [
+        "critical resources tested for IDOR",
+        "no cross-org read/write"
+      ],
+      "tests": [
+        "tenant security suite"
+      ]
+    },
+    {
+      "id": "H002",
+      "phase": "10",
+      "title": "Complete upload/document security hardening",
+      "depends_on": [
+        "H001"
+      ],
+      "refs": [
+        "SECURITY_PRIVACY.md"
+      ],
+      "acceptance": [
+        "MIME/path/size/auth tests",
+        "non-executable storage",
+        "sensitive logs reviewed"
+      ],
+      "tests": [
+        "upload security suite"
+      ]
+    },
+    {
+      "id": "H003",
+      "phase": "10",
+      "title": "Complete billing failure/replay/downgrade regression",
+      "depends_on": [
+        "H002"
+      ],
+      "refs": [
+        "BILLING_TENANCY.md"
+      ],
+      "acceptance": [
+        "replay safe",
+        "failed payments",
+        "cancellation",
+        "slot downgrade rules"
+      ],
+      "tests": [
+        "billing regression"
+      ]
+    },
+    {
+      "id": "H004",
+      "phase": "10",
+      "title": "Add migration upgrade test from clean GAzie 9.13 baseline",
+      "depends_on": [
+        "H003"
+      ],
+      "refs": [
+        "ARCHITECTURE.md",
+        "ACCEPTANCE_GATES.md"
+      ],
+      "acceptance": [
+        "clean -> current succeeds",
+        "data retained",
+        "repeat safe"
+      ],
+      "tests": [
+        "upgrade migration test"
+      ]
+    },
+    {
+      "id": "H005",
+      "phase": "10",
+      "title": "Add backup/restore smoke for DB and organization documents",
+      "depends_on": [
+        "H004"
+      ],
+      "refs": [
+        "SECURITY_PRIVACY.md",
+        "ACCEPTANCE_GATES.md"
+      ],
+      "acceptance": [
+        "backup procedure scripted/documented",
+        "restore verifies representative records/docs"
+      ],
+      "tests": [
+        "backup restore smoke"
+      ]
+    },
+    {
+      "id": "H006",
+      "phase": "10",
+      "title": "Performance pass on dashboard, RUNTS lookup, catalog and OPAC",
+      "depends_on": [
+        "H005"
+      ],
+      "refs": [
+        "ARCHITECTURE.md"
+      ],
+      "acceptance": [
+        "no obvious N+1 in target pages",
+        "indexes for lookup",
+        "pagination large lists"
+      ],
+      "tests": [
+        "query/performance smoke"
+      ]
+    },
+    {
+      "id": "H007",
+      "phase": "10",
+      "title": "Final full test suite and release gate",
+      "depends_on": [
+        "H006"
+      ],
+      "refs": [
+        "ACCEPTANCE_GATES.md",
+        "TEST_MATRIX.md"
+      ],
+      "acceptance": [
+        "all tasks completed except current",
+        "full suite green",
+        "no fake/placeholder production feature",
+        "release status recorded"
+      ],
+      "tests": [
+        "full suite"
+      ]
+    }
+  ]
+}

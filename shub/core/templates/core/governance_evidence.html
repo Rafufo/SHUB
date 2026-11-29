@@ -1,0 +1,5 @@
+{% if event.resolution %}
+<a href="{% url 'operations-assembly' org.pk event.resolution.assembly_id %}?verbale=1">Apri verbale n. {{ event.resolution.assembly.serial }}</a>
+{% elif event.act %}
+<a href="/api/organizations/{{ org.pk }}/documents/{{ event.act.document_id }}/versions/{{ event.act_id }}/download/">Scarica atto</a>
+{% endif %}

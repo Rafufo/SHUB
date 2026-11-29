@@ -1,0 +1,34 @@
+{% load ui_assets %}<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHUB · Spazio di lavoro</title>
+<link rel="stylesheet" href="{% workspace_asset 'core/workspace.css' %}"></head>
+<body data-screen="{% if signed_in %}home{% else %}access{% endif %}">{% include 'core/_sidebar.html' with dashboard=True %}<div class="shell">
+<main><div id="notice" role="status" aria-live="polite"></div>
+<section id="access"{% if signed_in %} hidden{% endif %}><div class="access-title"><span class="access-mark" aria-hidden="true">SHUB</span><div class="eyebrow">Cultura ETS</div><h1>Accedi al gestionale</h1><p>Contabilità e amministrazione del tuo ente.</p></div>
+<form id="loginForm" class="panel" method="post">{% csrf_token %}
+<h2>Credenziali di accesso</h2>
+{% if login_error %}<p role="alert" id="loginError">{{ login_error }}</p>{% endif %}
+<label for="username">Nome utente</label><input id="username" name="username" value="{{ login_username }}" autocomplete="username" required maxlength="150">
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024">
+<button type="submit">Accedi</button></form></section>
+<section id="home"{% if not signed_in %} hidden{% endif %}><div class="eyebrow">SHUB / Cultura ETS</div><h1>Le tue organizzazioni</h1><p id="welcome">{% if signed_in %}Accesso come {{ request.user.username }}{% endif %}</p><div id="entities">
+{% for member in memberships %}<a class="entity" href="{% url 'agenda' member.organization_id %}"><strong>{{ member.organization.name }}</strong><small>{{ member.get_role_display }}</small></a>{% endfor %}
+</div><details class="panel"><summary>Aggiungi un’organizzazione</summary><form id="createForm"><label for="name">Nome dell’ente</label><input id="name" required maxlength="200"><button>Crea spazio di lavoro</button></form></details></section>
+<section id="detail" hidden><div class="page-title"><div><div class="eyebrow">Panoramica</div><h1 id="orgName"></h1><p id="orgRole"></p></div><div class="desk-actions"><a id="newInvoice" class="desk-primary" hidden><svg><use href="#i-plus"/></svg>Nuova fattura di vendita</a><button id="newCase" class="secondary">+ Nuovo fascicolo</button></div></div>
+<section id="overviewView">
+<div id="financeDesk" hidden>
+<div class="desk-section"><h2>Situazione fatture</h2><p>Dati dello scadenzario dell’ente</p></div>
+<div class="money-strip"><div><span>Da incassare</span><strong id="receivable">—</strong></div><div><span>Da pagare</span><strong id="payable">—</strong></div><div><span>Rate scadute</span><strong id="overdue">—</strong></div></div>
+<div class="finance-desk"><div class="desk-overview desk-card"><div class="section-head"><h2>Prime scadenze aperte</h2></div><div class="desk-dues"><div id="dueRows" aria-live="polite"></div></div></div>
+</div></div>
+<a id="activateFinance" class="entity" hidden>Attiva vendite e acquisti →</a>
+<div class="desk-section"><h2>Fascicoli</h2><p>Checklist documentali dell’ente</p></div><div class="metrics"><div><span>In preparazione</span><strong id="draftCount">0</strong><small>Fascicoli da completare</small></div><div><span>In attesa di verifica</span><strong id="reviewCount">0</strong><small>Pronti per il responsabile</small></div><div><span>Verificati internamente</span><strong id="approvedCount">0</strong><small>Disponibili per l’esportazione</small></div></div><div class="dashboard-grid"><div class="panel"><div class="eyebrow">Da fare</div><h2>Il prossimo passo</h2><div id="nextTasks"></div></div><div class="panel guide"><div class="eyebrow">Archivio</div><h2>Documenti dell’ente</h2><p>Originali e versioni conservati per l’ente, consultabili e collegabili ai fascicoli.</p><button id="openArchive" class="secondary">Apri l’archivio →</button></div></div><details class="panel"><summary>Impostazioni dell’organizzazione</summary><form id="renameForm" hidden><label for="newName">Nome dell’ente</label><input id="newName" required maxlength="200"><button>Salva nome</button></form></details></section>
+<section class="panel" id="dailyNotices" hidden><h2>Promemoria</h2><ul></ul></section><section id="archiveView" hidden><div class="panel"><div class="section-head"><h2>Archivio documenti</h2></div><p>Originali e versioni, riservati al tuo ente. File fino a 20 MB.</p>
+<details id="uploadBox"><summary>+ Carica un documento</summary><form id="uploadForm"><label for="docTitle">Titolo</label><input id="docTitle" required maxlength="200"><label for="docFile">Documento</label><input id="docFile" type="file" required><button>Carica documento</button></form></details>
+<form id="searchForm"><label for="search">Cerca nel titolo</label><input id="search" type="search" maxlength="200" placeholder="Cerca nel titolo…"><button class="secondary">Cerca</button></form><p><small>Elenco limitato ai 200 documenti più recenti corrispondenti alla ricerca.</small></p><div id="documents"></div></div>
+<div id="versionsPanel" class="panel" hidden><h2 id="documentTitle"></h2><div id="versions"></div><form id="versionForm"><label for="versionFile">Aggiungi una versione senza sostituire gli originali</label><input id="versionFile" type="file" required><button>Carica nuova versione</button></form></div>
+</section><section id="practicesView" hidden><div class="panel"><h2>I fascicoli dell’ente</h2><p>Componi la checklist documentale e sottoponila al responsabile. La verifica è interna: non certifica la conformità normativa e non effettua depositi.</p><form id="caseForm" hidden><label for="caseTitle">Titolo della pratica</label><input id="caseTitle" maxlength="200" required placeholder="Es. Fascicolo bilancio 2025"><button>Crea fascicolo</button></form><div id="cases"></div></div>
+<div id="casePanel" class="panel" hidden><div class="section-head"><h2 id="caseHeading"></h2><span id="caseStatus" class="pill"></span></div><div class="workflow"><span>01 · Preparazione</span><span>02 · Revisione</span><span>03 · Esportazione</span></div><div id="caseItems"></div><form id="itemForm"><label for="itemLabel">Documento richiesto dalla tua checklist</label><input id="itemLabel" maxlength="200" required><button>Aggiungi voce</button></form><div id="caseActions" class="action-bar"></div><details><summary>Attività del fascicolo</summary><div id="caseHistory"></div></details></div></section></section>
+</main><footer>SHUB · Cultura ETS</footer></div>
+<script src="{% workspace_asset 'core/workspace.js' %}" defer></script></body></html>

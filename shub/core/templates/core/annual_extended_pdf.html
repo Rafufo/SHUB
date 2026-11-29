@@ -1,0 +1,46 @@
+{% load book_labels %}<h1>{{ issuer|book_name:tax_code }}</h1>
+<p>Codice fiscale {{ tax_code }} · Esercizio dal 01/01/{{ year|stringformat:'s' }} al 31/12/{{ year|stringformat:'s' }} · Importi in euro</p>
+{% if schema == 'ABC' %}
+<h2>Modello A · Stato patrimoniale</h2>
+{% for table in balances %}
+<h3>{{ table.title }}</h3>
+<table border="1" cellpadding="4" width="100%">
+  <thead><tr bgcolor="#e4ede9"><th width="66%">Voce</th><th width="17%">{{ year|stringformat:'s' }}</th><th width="17%">{{ previous|stringformat:'s' }}</th></tr></thead>
+  {% for part in table.sections %}
+  <tr bgcolor="#f3f3f0"><td width="66%"><b>{{ part.code }} · {{ part.title }}</b></td><td width="17%" align="right">{{ part.total.0|floatformat:'2g' }}</td><td width="17%" align="right">{{ part.total.1|floatformat:'2g' }}</td></tr>
+  {% for entry in part.entries %}
+  <tr><td width="66%">{{ entry.number }} · {{ entry.label }}</td><td width="17%" align="right">{{ entry.values.0|floatformat:'2g' }}</td><td width="17%" align="right">{{ entry.values.1|floatformat:'2g' }}</td></tr>
+  {% if entry.disclose %}<tr><td width="66%"><i>{{ entry.term_label }}</i></td><td width="17%" align="right">{{ entry.terms.0|floatformat:'2g' }}</td><td width="17%" align="right">{{ entry.terms.1|floatformat:'2g' }}</td></tr>{% endif %}
+  {% endfor %}{% if part.subtotal %}{% include 'core/annual_pdf_row.html' with label=part.subtotal.0 pair=part.subtotal.1 index=None %}{% endif %}{% endfor %}
+  <tr bgcolor="#e4ede9"><td width="66%"><b>Totale {{ table.title|lower }}</b></td><td width="17%" align="right"><b>{{ table.total.0|floatformat:'2g' }}</b></td><td width="17%" align="right"><b>{{ table.total.1|floatformat:'2g' }}</b></td></tr>
+</table>
+{% endfor %}
+<br pagebreak="true"/><h2>Modello B · Rendiconto gestionale</h2>
+{% else %}<h2>Modello D · Rendiconto per cassa</h2>{% endif %}
+{% for section in groups %}
+{% if schema == 'D' and forloop.counter == 3 or schema == 'D' and forloop.counter == 5 or schema == 'ABC' and forloop.counter == 2 or schema == 'ABC' and forloop.counter == 4 %}<br pagebreak="true"/>{% endif %}
+<h3>{{ section.title }}</h3>
+<table border="1" cellpadding="4" width="100%">
+  <thead><tr bgcolor="#e4ede9"><th width="66%">Voce</th><th width="17%">{{ year|stringformat:'s' }}</th><th width="17%">{{ previous|stringformat:'s' }}</th></tr></thead>
+  <tr bgcolor="#f3f3f0"><td width="66%"><b>{% if schema == 'D' %}Uscite{% else %}Oneri e costi{% endif %}</b></td><td width="17%" align="right">{{ section.out.0|floatformat:'2g' }}</td><td width="17%" align="right">{{ section.out.1|floatformat:'2g' }}</td></tr>
+  {% for index,label,pair in section.left %}{% include 'core/annual_pdf_row.html' %}{% endfor %}
+  <tr bgcolor="#f3f3f0"><td width="66%"><b>{% if schema == 'D' %}Entrate{% else %}Proventi e ricavi{% endif %}</b></td><td width="17%" align="right">{{ section.inc.0|floatformat:'2g' }}</td><td width="17%" align="right">{{ section.inc.1|floatformat:'2g' }}</td></tr>
+  {% for index,label,pair in section.right %}{% include 'core/annual_pdf_row.html' %}{% endfor %}
+  {% include 'core/annual_pdf_row.html' with index=None label='Avanzo o disavanzo della sezione' pair=section.net %}
+</table>
+{% endfor %}
+{% if schema == 'D' %}<br pagebreak="true"/>{% endif %}
+<h3>Risultato dell’esercizio</h3>
+<table border="1" cellpadding="4" width="100%">
+  {% for label,pair in summary %}{% include 'core/annual_pdf_row.html' %}{% endfor %}
+</table>
+{% if schema == 'D' %}<h3>Cassa e banca</h3>
+<table border="1" cellpadding="4" width="100%">{% for label,current,prior in statement.cash %}<tr><td width="66%">{{ label }}</td><td width="17%" align="right">{{ current|floatformat:'2g' }}</td><td width="17%" align="right">{{ prior|floatformat:'2g' }}</td></tr>{% endfor %}</table>{% endif %}
+{% if disclosures.figure_reason %}<h3>Costi e proventi figurativi</h3>
+<table border="1" cellpadding="4" width="100%">{% for index,label,pair in figures %}{% include 'core/annual_pdf_row.html' %}{% endfor %}</table>
+<p>{{ disclosures.figure_reason|linebreaksbr }}</p>{% endif %}
+{% if mission %}<br pagebreak="true"/><h2>Modello C · Relazione di missione</h2>
+{% for title,body,facts in mission %}<h3>{{ forloop.counter }}. {{ title }}</h3><p>{{ body|linebreaksbr }}</p>{% for fact in facts %}<p>{{ fact }}</p>{% endfor %}{% endfor %}{% endif %}
+{% if activities_note %}<h3>Attività diverse</h3><p>{{ activities_note|linebreaksbr }}</p>{% endif %}
+{% if campaigns_note %}<h3>Altre raccolte occasionali</h3><p>{{ campaigns_note|linebreaksbr }}</p>{% endif %}
+{% for report in campaigns %}<br pagebreak="true"/>{% include 'core/campaign_pdf.html' %}{% endfor %}

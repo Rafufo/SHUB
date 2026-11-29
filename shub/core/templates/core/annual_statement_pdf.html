@@ -1,0 +1,12 @@
+{% load book_labels %}<h1>{{ issuer|book_name:tax_code }}</h1>
+<p>Codice fiscale {{ tax_code }} &nbsp;·&nbsp; Esercizio dal 01/01/{{ year|stringformat:'s' }} al 31/12/{{ year|stringformat:'s' }}</p>
+<h2>Mod. E · Rendiconto per cassa in forma aggregata</h2>
+<table border="1" cellpadding="3">
+<thead><tr bgcolor="#e4ede9"><th width="29%">USCITE (€)</th><th width="10.5%">{{ year|stringformat:'s' }}</th><th width="10.5%">{{ previous|stringformat:'s' }}</th><th width="29%">ENTRATE (€)</th><th width="10.5%">{{ year|stringformat:'s' }}</th><th width="10.5%">{{ previous|stringformat:'s' }}</th></tr></thead>
+{% for row in rows %}<tr>{% for cell in row %}{% if forloop.counter == 1 or forloop.counter == 4 %}<td width="29%">{{ cell }}</td>{% else %}<td width="10.5%" align="right">{{ cell }}</td>{% endif %}{% endfor %}</tr>{% endfor %}
+</table>
+<h3>Cassa e banca</h3><table border="1" cellpadding="3"><tr><th>Disponibilità liquide (€)</th><th>{{ year|stringformat:'s' }}</th><th>{{ previous|stringformat:'s' }}</th></tr>
+{% for label,current,previous_amount in statement.cash %}<tr><td>{{ label }}</td><td align="right">{{ current|floatformat:'2g' }}</td><td align="right">{{ previous_amount|floatformat:'2g' }}</td></tr>{% endfor %}</table>
+{% if activities_note %}<h3>Attività diverse · art. 13, comma 6, CTS</h3><p>{{ activities_note|linebreaksbr }}</p>{% endif %}
+{% if campaigns_note %}<h3>Rendiconti delle raccolte occasionali · art. 48, comma 3, CTS</h3><p>{{ campaigns_note|linebreaksbr }}</p>{% endif %}
+{% for report in campaigns %}<br pagebreak="true"/>{% include "core/campaign_pdf.html" %}{% endfor %}

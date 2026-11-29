@@ -1,0 +1,58 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}{% if body %}{{ body.name }}{% else %}Organi e cariche{% endif %}{% endblock %}
+{% block body %}
+{% if change %}
+
+<h1>{{ change.get_kind_display }} · {{ change.mandate.role }}</h1>
+<section class="panel">
+<p><strong>{{ change.mandate.name }}</strong> · {{ body.name }}</p>
+<p>Decorrenza {{ change.effective|date:'d/m/Y' }} · Termine RUNTS {{ change.due|date:'d/m/Y' }}</p>
+{% if change.notified %}<p>Notizia della nomina il {{ change.notified|date:'d/m/Y' }}</p>{% endif %}
+<p>{{ change.reason }}</p>
+<div class="record-actions">
+{% include 'core/governance_evidence.html' with event=change %}
+{% if owner %}<a href="?export=csv">Scarica dati della variazione</a>{% endif %}
+</div>
+</section>
+<section class="panel"><h2>Invio e riscontri RUNTS</h2>
+<ol>{% for receipt in receipts %}<li>{{ receipt.date|date:'d/m/Y' }} · {{ receipt.get_status_display }} · {{ receipt.protocol }}{% if receipt.note %} · {{ receipt.note }}{% endif %} · <a href="/api/organizations/{{ org.pk }}/documents/{{ receipt.document.document_id }}/versions/{{ receipt.document_id }}/download/">Scarica riscontro</a></li>{% empty %}<li>Da trasmettere</li>{% endfor %}</ol>
+{% if owner and receipts.last.status != 'accepted' %}<details {% if error %}open{% endif %}><summary>Registra riscontro</summary><form method="post">{% csrf_token %}{{ form.as_div }}<button name="action" value="receipt">Salva riscontro</button></form></details>{% endif %}
+</section>
+{% elif body %}
+
+<h1>{{ body.name }}</h1><p>{{ body.get_kind_display }} · {{ body.statute }}</p>
+<section class="panel"><h2>Mandati</h2>
+<div class="table-wrap"><table><thead><tr><th>Persona</th><th>Carica</th><th>Mandato</th><th>Stato</th></tr></thead><tbody>
+{% for item in mandates %}
+<tr><td>{{ item.name }}</td><td>{{ item.role }}{% if item.votes %}<small>Con diritto di voto</small>{% endif %}</td>
+<td>Dal {{ item.starts|date:'d/m/Y' }}{% if item.expires %} al {{ item.expires|date:'d/m/Y' }}{% endif %}{% if item.ended %}<small>Cessazione dal {{ item.ended|date:'d/m/Y' }}</small>{% endif %}</td>
+<td>{% if item.pk in active_ids %}In carica{% elif item.ended %}Cessato{% else %}Scaduto{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4">Nessuna carica registrata.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if owner %}
+<details {% if action == 'appoint' and error %}open{% endif %}><summary>Registra nomina</summary>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button name="action" value="appoint">Registra la carica</button></form></details>
+{% if mandates %}<details {% if action == 'end' and error %}open{% endif %}><summary>Registra cessazione</summary>
+<form method="post">{% csrf_token %}
+<label for="governance-mandate">Carica</label><select name="mandate" id="governance-mandate" required><option value="">Seleziona</option>
+{% for item in mandates %}{% if not item.ended %}<option value="{{ item.pk|stringformat:'s' }}">{{ item.name }} · {{ item.role }}</option>{% endif %}{% endfor %}
+</select>{{ end.as_div }}<button name="action" value="end">Registra la cessazione</button></form></details>{% endif %}
+{% endif %}
+</section>
+<section class="panel"><h2>Atti e variazioni</h2>
+<div class="table-wrap"><table><thead><tr><th>Decorrenza</th><th>Variazione</th><th>Atto</th><th>RUNTS</th></tr></thead><tbody>
+{% for event in transitions %}
+<tr><td>{{ event.effective|date:'d/m/Y' }}</td><td>{{ event.get_kind_display }} · {{ event.mandate.name }} · {{ event.mandate.role }}</td>
+<td>{{ event.reason }}<br>{% include 'core/governance_evidence.html' %}</td>
+<td>{% if event.due %}<a href="{% url 'governance-change' org.pk body.pk event.pk %}">{% if event.last %}{{ event.last.get_status_display }}{% else %}Da trasmettere{% endif %}</a><small>Termine {{ event.due|date:'d/m/Y' }}</small>{% else %}Atto interno{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4">Nessuna variazione registrata.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% else %}
+<h1>Organi e cariche</h1>
+<section class="panel"><h2>Libri sociali</h2>
+<ul><li><a href="{% url 'operations-assemblies' org.pk %}">Assemblea degli associati</a></li>
+{% for item in bodies %}<li><a href="{% url 'governance-body' org.pk item.pk %}">{{ item.name }}</a> · {{ item.get_kind_display }}</li>{% endfor %}</ul>
+{% if owner %}<details {% if error %}open{% endif %}><summary>Aggiungi organo statutario</summary>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button name="action" value="body">Crea organo e libro</button></form></details>{% endif %}</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,151 @@
+/*
+ * CulturaETS global skin — white-label over GAzie (loaded on every authenticated page via
+ * library/include/header.php). Presentation only; the fiscal/accounting engine is untouched.
+ * Company chrome color comes from the company `colore` field (set to CulturaETS purple);
+ * this file removes the GAzie watermark, modernizes typography, forms, tables and buttons.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&display=swap');
+:root{
+  /* Aligned 1:1 with the CulturaETS app design tokens (public/culturets-app.css) */
+  --ct-brand:#6d28d9; --ct-brand2:#8b5cf6; --ct-brand-d:#4c1d95; --ct-brand-tint:#f5f3ff;
+  --ct-accent:#db2777;
+  --ct-ink:#0f172a; --ct-muted:#64748b; --ct-faint:#94a3b8;
+  --ct-line:#e4e7ee; --ct-line-soft:#eef0f4; --ct-bg:#f7f8fb; --ct-panel-2:#f8fafc; --ct-card:#ffffff;
+  --ct-radius:14px; --ct-radius-sm:10px;
+}
+
+/* Kill the tiled GAzie watermark background everywhere */
+body{
+  background-image:none !important;
+  background:var(--ct-bg) !important;
+  color:var(--ct-ink);
+  font-family:'Inter',system-ui,"Segoe UI",Roboto,Arial,sans-serif !important;
+  font-size:14px;
+}
+
+/* Headless engine: the GAzie shell NEVER appears inside CulturaETS.
+   Its top navbar (logo, module menu, "Home page"/"Esci"), bottom footer and version
+   string are removed entirely; only the functional content of each fiscal page is shown.
+   Navigation is driven by the CulturaETS shell, so the user only ever perceives CulturaETS. */
+.navbar.navbar-default,.navbar-default,
+.navbar.navbar-fixed-bottom,.main-footer{display:none !important}
+.company-color{background:var(--ct-brand) !important}
+body{padding-bottom:0 !important}
+
+/* Panels / cards */
+.panel{border:1px solid var(--ct-line) !important;border-radius:12px !important;box-shadow:0 1px 3px rgba(20,30,50,.05) !important;overflow:hidden}
+.panel-heading,.panel-gazie,.panel-info>.panel-heading{
+  background:var(--ct-bg) !important;color:var(--ct-ink) !important;border-bottom:1px solid var(--ct-line) !important;font-weight:700}
+.panel-title{font-weight:700}
+
+/* Buttons */
+.btn{border-radius:9px !important;font-weight:600}
+.btn-success,.btn-primary{background:var(--ct-brand) !important;border-color:var(--ct-brand) !important;color:#fff !important}
+.btn-success:hover,.btn-primary:hover,.btn-success:focus,.btn-primary:focus{background:var(--ct-brand-d) !important;border-color:var(--ct-brand-d) !important}
+.btn-default{background:#fff !important;border:1px solid var(--ct-line) !important;color:var(--ct-ink) !important}
+.btn-default:hover{border-color:var(--ct-brand) !important;color:var(--ct-brand) !important}
+.btn-info{background:var(--ct-brand2) !important;border-color:var(--ct-brand2) !important;color:#fff !important}
+a{color:var(--ct-brand)}
+a:hover{color:var(--ct-brand-d)}
+
+/* Forms */
+.form-control{border:1px solid var(--ct-line) !important;border-radius:9px !important;box-shadow:none !important;color:var(--ct-ink)}
+.form-control:focus{border-color:var(--ct-brand) !important;outline:3px solid rgba(109,40,217,.16)}
+.input-group-addon{background:var(--ct-bg) !important;border:1px solid var(--ct-line) !important;color:var(--ct-brand) !important;border-radius:9px 0 0 9px}
+
+/* Style ALL legacy GAzie fields of every type (most have no .form-control class) so
+   nothing renders as a raw browser box. Text-like inputs, selects and textareas only. */
+input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=file]):not([type=image]):not([type=range]):not([type=color]):not([type=hidden]),
+select,
+textarea{
+  border:1px solid var(--ct-line) !important;
+  border-radius:9px !important;
+  box-shadow:none !important;
+  background-color:#fff !important;
+  color:var(--ct-ink) !important;
+  padding:5px 10px !important;
+  font-family:inherit !important;
+  font-size:14px !important;
+  line-height:1.4 !important;
+  vertical-align:middle;
+}
+input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=file]):not([type=image]):not([type=range]):not([type=color]):not([type=hidden]):focus,
+select:focus,
+textarea:focus{
+  border-color:var(--ct-brand) !important;
+  outline:3px solid rgba(109,40,217,.16) !important;
+}
+select{background-image:none;min-height:32px}
+textarea{padding:8px 10px !important}
+
+/* Content width + rhythm: give the dense legacy pages air and a single column feel */
+.container-fluid.gaz-body{max-width:1180px;margin:0 auto !important;padding:16px 22px 44px !important;color:var(--ct-ink)}
+.gaz-body .FacetFormHeaderFont,.gaz-body h1,.gaz-body h2,.gaz-body h3{font-weight:800 !important;color:var(--ct-ink) !important;letter-spacing:-.01em}
+
+/* In-page module nav (breadcrumb) -> clean CulturaETS toolbar, not a gray Bootstrap bar */
+.breadcrumb{list-style:none;background:#fff !important;border:1px solid var(--ct-line) !important;
+  border-radius:12px !important;padding:9px 12px !important;margin:2px 0 20px !important;
+  display:flex;flex-wrap:wrap;align-items:center;gap:3px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.breadcrumb>li{font-size:.82rem}
+.breadcrumb>li>a,.breadcrumb>li>b>a{color:var(--ct-brand) !important;font-weight:600 !important;
+  text-decoration:none !important;padding:4px 10px;border-radius:8px;display:inline-block;transition:background .12s}
+.breadcrumb>li>a:hover{background:var(--ct-brand-tint) !important}
+.breadcrumb>li>b{font-weight:600}
+.breadcrumb>li+li:before{content:"" !important;padding:0 !important}
+.breadcrumb>li.active,.breadcrumb>.active{color:var(--ct-muted) !important}
+
+/* Tables: soft surfaces, airy cells, subtle lines — replaces the harsh bordered/condensed grid */
+.table,.Tlarge{background:#fff !important;border-collapse:separate !important;border-spacing:0 !important;
+  border:1px solid var(--ct-line) !important;border-radius:var(--ct-radius) !important;overflow:hidden;
+  margin-bottom:18px !important;font-size:.865rem}
+.table>thead>tr>th,.Tlarge>thead>tr>th,.table>tbody>tr>th{
+  background:var(--ct-panel-2) !important;color:var(--ct-ink) !important;font-weight:700 !important;
+  font-size:.71rem;letter-spacing:.04em;text-transform:uppercase;text-align:left;
+  border:0 !important;border-bottom:1px solid var(--ct-line) !important;padding:11px 12px !important;vertical-align:middle}
+.table>tbody>tr>td,.Tlarge>tbody>tr>td{
+  border:0 !important;border-bottom:1px solid var(--ct-line-soft) !important;padding:10px 12px !important;vertical-align:middle}
+.table>tbody>tr:last-child>td{border-bottom:0 !important}
+/* Bordered layout tables (label/field grids): keep structure but with soft hairlines */
+.table-bordered,.table-bordered>tbody>tr>td,.table-bordered>tbody>tr>th,
+.table-bordered>thead>tr>th,.Tlarge.table-bordered>tbody>tr>td{border:1px solid var(--ct-line-soft) !important}
+.table-bordered{border:1px solid var(--ct-line) !important}
+/* Condensed -> comfortable */
+.table-condensed>tbody>tr>td,.table-condensed>tbody>tr>th,.table-condensed>thead>tr>th{padding:9px 12px !important}
+.table-striped>tbody>tr:nth-of-type(odd){background:#fbfaff !important}
+.table-hover>tbody>tr:hover{background:var(--ct-brand-tint) !important}
+/* Cells GAzie uses as labels read as muted headings */
+.table td.FacetDataTD,.table th.FacetFieldTD,.gaz-body .control-label{color:var(--ct-muted) !important;font-weight:600}
+
+/* Alerts -> soft rounded cards (the red "Il documento non contiene righe…" etc.) */
+.alert{border-radius:11px !important;border:1px solid transparent !important;padding:12px 15px !important;
+  font-size:.86rem;box-shadow:none !important;margin-bottom:16px !important}
+.alert-danger{background:#fef2f2 !important;border-color:#fecaca !important;color:#b42318 !important}
+.alert-warning{background:#fffbeb !important;border-color:#fde68a !important;color:#92400e !important}
+.alert-success,.alert-info{background:#ecfdf5 !important;border-color:#a7f3d0 !important;color:#047857 !important}
+
+/* Buttons: one pill language across the whole product */
+.btn{border-radius:9px !important;font-weight:600 !important;padding:7px 14px !important;font-size:.85rem !important;
+  box-shadow:none !important;line-height:1.3}
+.btn-xs{padding:4px 9px !important;font-size:.78rem !important}
+.btn-sm{padding:5px 11px !important;font-size:.8rem !important}
+.btn-warning{background:var(--ct-accent) !important;border-color:transparent !important;color:#fff !important}
+.btn-warning:hover,.btn-warning:focus{filter:brightness(.93);color:#fff !important}
+.btn-danger{border-radius:9px !important}
+
+/* Labels */
+label,.control-label{font-weight:600 !important;color:#334155 !important}
+
+/* Dropdowns / menus */
+.dropdown-menu{border:1px solid var(--ct-line) !important;border-radius:10px !important;box-shadow:0 12px 30px rgba(20,30,50,.14) !important;padding:6px}
+.dropdown-menu>li>a{border-radius:7px;padding:8px 12px}
+.dropdown-menu>li>a:hover{background:var(--ct-brand) !important;color:#fff !important}
+
+/* Misc GAzie accents */
+.bg-info{background:transparent !important;color:var(--ct-muted) !important}
+.label-primary,.badge{background:var(--ct-brand) !important}
+.nav-tabs>li.active>a{border-top:3px solid var(--ct-brand) !important;color:var(--ct-brand) !important;font-weight:700}
+.progress-bar{background:var(--ct-brand) !important}
+
+/* De-brand: hide GAzie author/version credit and the legacy logo widget */
+a[href*="devincentiis"]{display:none !important}
+[class*="version"],.gazie-version,.footer-version{display:none !important}
