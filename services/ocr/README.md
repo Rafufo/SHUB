@@ -1,7 +1,7 @@
 # CulturaETS OCR service
 
 Local OCR microservice using **PaddleOCR local inference**. No hosted OCR API, no tokens.
-Runs on the private SaaS network (see ARCHITECTURE.md §8).
+Runs on the private network alongside the PHP application.
 
 - `GET /health` — liveness + engine info.
 - `POST /ocr` — multipart `file` or JSON `{"image_base64": "..."}` → structured page result

@@ -1,4 +1,4 @@
-# Documented canonical deployment for CulturaETS (see ARCHITECTURE.md §16).
+# Local CulturaETS PHP and MariaDB services.
 # The local dev bootstrap (scripts/dev_bootstrap.sh) mirrors this without Docker.
 services:
   db:

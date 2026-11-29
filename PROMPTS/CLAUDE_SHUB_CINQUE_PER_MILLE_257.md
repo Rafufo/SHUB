@@ -1,7 +1,0 @@
-# SHUB — Aggiornamento cinque per mille al D.D. 257/2026
-
-L'utente ha autorizzato Claude e ha chiesto di eseguire il blocco fiscale. Sviluppa il percorso cinque per mille aggiornato, in parallelo a Codex che sviluppa IVA, F24, dati per dichiarazioni e SdI. Workspace nella radice del repository.
-
-Prima verifica decreto, modello A/B e linee guida ufficiali, atti richiamati, decorrenza e transitorio. Fonti iniziali https://www.lavoro.gov.it/documenti-e-norme/normativa/pagine/DD-257-del-15102026 e https://lavoro.gov.it/notizie/pagine/rendicontazione-5x1000-linee-guida-aggiornate . Non dedurre la decorrenza dalla sola data di pubblicazione. Aggiorna calcoli e PDF ove necessari, preservando pratiche storiche e collegamento GAzie. Verifica categorie, termine, soglie, accantonamenti e ricevute. Per invio prevedi il percorso assistito, senza trasmettere documenti o utilizzare credenziali esterne. Verifica isolamento, PDF, regressione e storni.
-
-File esclusivi: shub/core/five_mille.py, five_mille_pdf.py, eventuale five_mille_forms.py o five_mille_rules.py, shub/core/templates/core/five_mille*.html, shub/core/resources/five_mille/, shub/core/test_five_mille.py e .dev/claude-five-mille-257-result.md. Non modificare models.py, migrazioni, URLs o adattatori PHP. Se per ricevute e versioni serve un modello, usa core/five_mille_models.py, fammi sapere presto il contratto tramite il rapporto e io lo importerò in models.py e genererò la migrazione. Usa solo archivi temporanei per i collaudi. Segnala fonti, limiti e test eseguiti. Ignora precedenti code di lavoro.
