@@ -1,4 +1,5 @@
 import hmac
+import logging
 import os
 import re
 import secrets
@@ -17,7 +18,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .access import membership_for, session_required
 from .audience_models import SocialAccount
 from .closing_adjustments import check_owner
-from .connector_sources import decode_json, exchange
+from .connector_sources import ConnectorHTTPError, decode_json, exchange
 from .member_operations import actor_audit
 from .models import Organization
 from .organization_mail import credential_cipher
@@ -29,6 +30,8 @@ AUTH_SLOT = 'meta_authorization'
 PROFILE_SLOT = 'meta_profiles'
 SCOPES = ('pages_show_list','pages_read_engagement','pages_manage_posts','pages_read_user_content',
           'instagram_basic','instagram_content_publish','instagram_manage_comments')
+PAGE_FIELDS = 'id,name,access_token,instagram_business_account{id,username,name}'
+LOGGER = logging.getLogger(__name__)
 
 
 def graph_version():
@@ -57,7 +60,46 @@ def lookup_token(payload):
     return value
 
 
-@sensitive_variables('entry','value','query','secret','token','short')
+@sensitive_variables()
+def granted_pages(app_id, secret, version, token, proof):
+    raw, _ = exchange(GRAPH, f'/{version}/debug_token', {'input_token': token},
+                      f'Bearer {app_id}|{secret}', limit=128 * 1024)
+    payload = decode_json(raw)
+    grant = payload.get('data') if isinstance(payload, dict) else None
+    if not isinstance(grant, dict) or grant.get('is_valid') is not True or str(grant.get('app_id')) != app_id:
+        return []
+    grants = grant.get('granular_scopes')
+    if not isinstance(grants, list):
+        return []
+    page_ids = {}
+    for scope in grants:
+        if not isinstance(scope, dict) or scope.get('scope') != 'pages_show_list':
+            continue
+        targets = scope.get('target_ids')
+        if isinstance(targets, list):
+            for target in targets:
+                if re.fullmatch(r'[0-9]{1,35}', str(target)):
+                    page_ids[str(target)] = None
+    entries = []
+    for page_id in list(page_ids)[:50]:
+        try:
+            raw, _ = exchange(GRAPH, f'/{version}/{page_id}',
+                              {'fields': PAGE_FIELDS, 'appsecret_proof': proof},
+                              'Bearer ' + token, limit=128 * 1024)
+        except ConnectorHTTPError as exc:
+            if exc.status not in (400, 403, 404):
+                raise
+            continue
+        entry = decode_json(raw)
+        if isinstance(entry, dict) and entry.get('id') == page_id:
+            entries.append(entry)
+    if not entries:
+        LOGGER.warning('Meta non ha restituito Pagine utilizzabili dagli accessi espliciti (%d identificativi).',
+                       len(page_ids))
+    return entries
+
+
+@sensitive_variables()
 def meta_catalog(app, code, org):
     app_id, secret, version, callback = app
     path = f'/{version}/oauth/access_token'
@@ -67,43 +109,49 @@ def meta_catalog(app, code, org):
     raw, _ = exchange(GRAPH,path,{'client_id':app_id,'client_secret':secret,'grant_type':'fb_exchange_token',
                                  'fb_exchange_token':short},limit=32*1024)
     token = lookup_token(decode_json(raw))
-    query = {'fields':'id,name,access_token,instagram_business_account{id,username,name}',
-             'limit':50,'appsecret_proof':hmac.digest(secret.encode(),token.encode(),'sha256').hex()}
-    profiles = {}
-    cipher = credential_cipher(org,create=True,purpose='meta')
+    proof = hmac.digest(secret.encode(), token.encode(), 'sha256').hex()
+    query = {'fields': PAGE_FIELDS, 'limit': 50, 'appsecret_proof': proof}
+    pages = []
     for _ in range(4):
         raw, _ = exchange(GRAPH,f'/{version}/me/accounts',query,'Bearer '+token,limit=1024*1024)
         result = decode_json(raw)
         entries = result.get('data') if isinstance(result,dict) else None
         if not isinstance(entries,list):
             raise ValueError('Meta non ha restituito le pagine autorizzate.')
-        for entry in entries[:50]:
-            if not isinstance(entry,dict):
-                continue
-            try:
-                value = lookup_token(entry)
-            except ValueError:
-                continue
-            page_id = entry.get('id')
-            if not isinstance(page_id,str) or not re.fullmatch(r'[0-9]{1,35}',page_id):
-                continue
-            encrypted = cipher.encrypt(value.encode()).decode()
-            title = str(entry.get('name') or 'Pagina Facebook')[:120]
-            profiles['facebook:'+page_id] = {'network':'facebook','remote_id':page_id,'title':title,'access':encrypted}
-            instagram = entry.get('instagram_business_account')
-            if isinstance(instagram,dict):
-                identifier = instagram.get('id')
-                if isinstance(identifier,str) and re.fullmatch(r'[0-9]{1,35}',identifier):
-                    title = str(instagram.get('username') or instagram.get('name') or 'Instagram professionale')[:120]
-                    profiles['instagram:'+identifier] = {
-                        'network':'instagram','remote_id':identifier,'title':title,'access':encrypted,
-                    }
+        pages.extend(entry for entry in entries[:50] if isinstance(entry, dict) and entry.get('access_token'))
         paging = result.get('paging') or {}
         cursors = paging.get('cursors') or {}
         after = cursors.get('after')
         if not (paging.get('next') and isinstance(after,str) and 0<len(after)<=512):
             break
         query['after'] = after
+    if not pages:
+        pages = granted_pages(app_id, secret, version, token, proof)
+    if not pages:
+        return {}
+    profiles = {}
+    cipher = credential_cipher(org, create=True, purpose='meta')
+    for entry in pages:
+        page_id = entry.get('id')
+        if not isinstance(page_id, str) or not re.fullmatch(r'[0-9]{1,35}', page_id):
+            continue
+        try:
+            value = lookup_token(entry)
+        except ValueError:
+            continue
+        encrypted = cipher.encrypt(value.encode()).decode()
+        title = str(entry.get('name') or 'Pagina Facebook')[:120]
+        profiles['facebook:' + page_id] = {
+            'network': 'facebook', 'remote_id': page_id, 'title': title, 'access': encrypted,
+        }
+        instagram = entry.get('instagram_business_account')
+        if isinstance(instagram, dict):
+            identifier = instagram.get('id')
+            if isinstance(identifier, str) and re.fullmatch(r'[0-9]{1,35}', identifier):
+                title = str(instagram.get('username') or instagram.get('name') or 'Instagram professionale')[:120]
+                profiles['instagram:' + identifier] = {
+                    'network': 'instagram', 'remote_id': identifier, 'title': title, 'access': encrypted,
+                }
     return profiles
 
 
