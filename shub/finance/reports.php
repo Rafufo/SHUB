@@ -13,7 +13,7 @@ function annualAccrual($a) {
                 LEFT JOIN gaz_001clfoco c ON c.codice=r.codcon
                 WHERE t.datreg<=? AND r.codcon DIV 100000000 NOT IN (3,4)
                 AND NOT(t.datreg=? AND t.caucon='CHI')
-                GROUP BY r.codcon,c.descri HAVING amount<>0 ORDER BY r.codcon",[$end,$end]),
+                GROUP BY r.codcon,c.descri HAVING SUM(IF(r.darave='D',r.import,-r.import))<>0 ORDER BY r.codcon",[$end,$end]),
             'flows'=>rows("SELECT r.codcon AS account,c.descri AS label,t.caucon AS cause,
                 t.id_tes AS entry,r.id_rig AS line,t.datreg AS day,IF(r.darave='D',r.import,-r.import) AS amount
                 FROM gaz_001rigmoc r JOIN gaz_001tesmov t ON t.id_tes=r.id_tes

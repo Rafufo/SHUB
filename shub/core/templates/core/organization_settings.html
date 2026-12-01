@@ -72,7 +72,7 @@
 
 <section class="panel"><h2>Profilo di fatturazione</h2>
 {% if book %}<p><strong>{{ book.name }}</strong> · CF {{ book.tax }} · P. IVA {{ book.vat }}</p>
-{% else %}<p>{{ book_issue }} <a href="{% url 'finance-workspace' org.pk %}">Apri il registro fatture</a></p>{% endif %}
+{% else %}<p>{{ book_issue }} {% if can_activate_book %}<a class="button" href="{% url 'finance-workspace' org.pk %}">Attiva contabilità</a>{% else %}<a href="{% url 'finance-workspace' org.pk %}">Apri il registro fatture</a>{% endif %}</p>{% endif %}
 <p>Sede e regime salvati qui sono usati dall’XML di vendita.</p>
 <form method="post" id="organization-invoice-form">{% csrf_token %}{{ billing_form.as_div }}<button name="action" value="invoice">Salva profilo di emissione</button></form>
 <p><a href="{% url 'sdi-channel' org.pk %}">Configura il canale SdI</a> · <a href="{% url 'ets-profile' org.pk %}">Aggiorna il profilo ETS dell’esercizio</a></p>

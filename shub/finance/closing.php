@@ -72,7 +72,8 @@ function closingPlan($date) {
     }
     $balances=rows("SELECT r.codcon,ROUND(100*SUM(IF(r.darave='D',r.import,-r.import)),0) AS cents
         FROM gaz_001rigmoc r JOIN gaz_001tesmov t ON t.id_tes=r.id_tes
-        WHERE t.datreg BETWEEN ? AND ? GROUP BY r.codcon HAVING cents<>0 ORDER BY r.codcon",[$start,$date]);
+        WHERE t.datreg BETWEEN ? AND ? GROUP BY r.codcon
+        HAVING ROUND(100*SUM(IF(r.darave='D',r.import,-r.import)),0)<>0 ORDER BY r.codcon",[$start,$date]);
     checkInput($balances,'Nessun saldo da chiudere.');
     checkInput(!one("SELECT t.id_tes FROM gaz_001tesmov t LEFT JOIN gaz_001rigmoc r ON r.id_tes=t.id_tes
         WHERE t.datreg BETWEEN ? AND ? GROUP BY t.id_tes HAVING COUNT(r.id_rig)<2 OR SUM(IF(r.darave='D',r.import,-r.import))<>0 LIMIT 1",[$start,$date]),'Sono presenti prime note non quadrate.');

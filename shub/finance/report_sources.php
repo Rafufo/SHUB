@@ -4,10 +4,10 @@ function reportSources() {
     global $admin_aziend;
     return [
         'gift'=>rows('SELECT id,label FROM shub_gift_purpose ORDER BY label,id'),
-        'award'=>rows('SELECT id,CONCAT(project," · ",funder," · ",act_ref) AS label FROM shub_award ORDER BY project,id'),
-        'activity'=>rows('SELECT id,CONCAT(title," · ",starts) AS label FROM shub_activity WHERE price>0 ORDER BY starts DESC,id'),
-        'account'=>rows('SELECT codice AS id,CONCAT(codice," · ",descri) AS label FROM gaz_001clfoco
-            WHERE codice DIV 100000000 IN (?,?) AND MOD(codice,1000000)>0 AND COALESCE(id_anagra,0)=0 ORDER BY codice',
+        'award'=>rows("SELECT id,CONCAT(project,' · ',funder,' · ',act_ref) AS label FROM shub_award ORDER BY project,id"),
+        'activity'=>rows("SELECT id,CONCAT(title,' · ',starts) AS label FROM shub_activity WHERE price>0 ORDER BY starts DESC,id"),
+        'account'=>rows("SELECT codice AS id,CONCAT(codice,' · ',descri) AS label FROM gaz_001clfoco
+            WHERE codice DIV 100000000 IN (?,?) AND MOD(codice,1000000)>0 AND COALESCE(id_anagra,0)=0 ORDER BY codice",
             [(int)($admin_aziend['impven']/100000000),(int)($admin_aziend['impacq']/100000000)]),
     ];
 }

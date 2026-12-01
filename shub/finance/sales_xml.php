@@ -73,6 +73,6 @@ function makeSalesXml($a, $retry=false) {
     checkInput($valid,'XML non conforme allo schema: '.trim($error->message??'controllare le anagrafiche.'));
     $file='IT'.$vatId.'_'.$progress.'.xml';
     if($retry)return ['id'=>(int)$d['id_tes'],'filename'=>$file,'xml'=>base64_encode($doc->saveXML())];
-    $link->execute_query('UPDATE gaz_001tesdoc SET fattura_elettronica_original_content=?,fattura_elettronica_original_name=? WHERE id_tes=?',[$doc->saveXML(),$file,$d['id_tes']]);
+    saveOriginalXml($d['id_tes'], $file, $doc->saveXML());
     return ['id'=>(int)$d['id_tes']];
 }

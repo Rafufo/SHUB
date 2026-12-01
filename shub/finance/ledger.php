@@ -5,12 +5,12 @@ function periodLedger($a) {
     checkInput($from <= $to, 'La data finale precede quella iniziale.');
     $source = ' FROM gaz_001rigmoc r JOIN gaz_001tesmov t ON t.id_tes=r.id_tes
                 LEFT JOIN gaz_001clfoco c ON c.codice=r.codcon ';
-    $accounts = rows("SELECT r.codcon,c.descri,
+    $accounts = rows("SELECT codcon,descri,opening,debit,credit FROM (SELECT r.codcon,c.descri,
         SUM(IF(t.datreg < ?, IF(r.darave='D',r.import,-r.import),0)) AS opening,
         SUM(IF(t.datreg >= ? AND r.darave='D',r.import,0)) AS debit,
-        SUM(IF(t.datreg >= ? AND r.darave='A',r.import,0)) AS credit
-        $source WHERE t.datreg <= ? GROUP BY r.codcon,c.descri
-        HAVING opening <> 0 OR MAX(t.datreg) >= ? ORDER BY r.codcon",
+        SUM(IF(t.datreg >= ? AND r.darave='A',r.import,0)) AS credit, MAX(t.datreg) AS latest
+        $source WHERE t.datreg <= ? GROUP BY r.codcon,c.descri) ledger
+        WHERE opening <> 0 OR latest >= ? ORDER BY codcon",
         [$from,$from,$from,$to,$from]);
     $source .= ' WHERE t.datreg BETWEEN ? AND ? ';
     $lines = [];

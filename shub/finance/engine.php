@@ -1,5 +1,5 @@
 <?php
-// CLI adapter for the dedicated local GAzie training installation. Never serve this file.
+// CLI entry point for the GAzie accounting routines.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 ob_start();
 function failInput($message) { throw new DomainException($message); }
@@ -9,6 +9,13 @@ function rows($sql, $params=[]) {
     return $link->execute_query($sql,$params)->fetch_all(MYSQLI_ASSOC);
 }
 function one($sql,$params=[]) { return rows($sql,$params)[0] ?? null; }
+function saveOriginalXml($id, $filename, $xml) {
+    global $link;
+    $postgres = $link instanceof LedgerDatabase;
+    $content = $postgres ? "decode(?, 'base64')" : '?';
+    $link->execute_query("UPDATE gaz_001tesdoc SET fattura_elettronica_original_content=$content,fattura_elettronica_original_name=? WHERE id_tes=?",
+        [$postgres ? base64_encode($xml) : $xml, $filename, $id]);
+}
 function moneyInput($value,$decimals,$max) {
     checkInput(is_scalar($value) && preg_match('/^\d{1,8}(\.\d{1,'.$decimals.'})?$/D',(string)$value) && (float)$value>0 && (float)$value<=$max,'Importo o quantità non validi.');
     return (string)$value;
@@ -275,8 +282,14 @@ try{
     $_SERVER['REQUEST_URI']='/modules/shub/finance';$_SERVER['PHP_SELF']='/modules/shub/finance';
     chdir(__DIR__.'/../../vendor/gazie/modules/vendit');
     require '../../config/config/gconfig.php';$Host=getenv('SHUB_BOOK_HOST')?:'127.0.0.1';$User=getenv('SHUB_BOOK_USER')?:'shub_lab';$Password=getenv('SHUB_LAB_PASSWORD');$Database=getenv('SHUB_BOOK_DB')?:'gazie';
-    ini_set('mysqli.default_port',getenv('SHUB_BOOK_PORT')?:'3317');
-    require '../../library/include/mysqli.lib.php';require '../../library/include/function.inc.php';require '../../library/include/calsca.inc.php';
+    $postgres = getenv('SHUB_BOOK_BACKEND') === 'postgresql';
+    if ($postgres) {
+        require __DIR__.'/postgresql/driver.php';
+    } else {
+        ini_set('mysqli.default_port',getenv('SHUB_BOOK_PORT')?:'3317');
+        require '../../library/include/mysqli.lib.php';
+    }
+    require '../../library/include/function.inc.php';require '../../library/include/calsca.inc.php';
     foreach(['tesbro','rigbro','tesdoc','rigdoc','tesmov','rigmoc','rigmoi','paymov','clfoco','aliiva','pagame','expdoc','assets','artico','company_config','caucon'] as $t)$gTables[$t]='gaz_001'.$t;
     foreach(['anagra','aziend','country','config'] as $t)$gTables[$t]='gaz_'.$t;
     $admin_aziend=one('SELECT * FROM gaz_aziend WHERE codice=1');$admin_aziend['lang']='italian';
@@ -375,8 +388,12 @@ try{
         $key=$a['key']??'';checkInput(is_string($key)&&preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D',$key),'Identificativo richiesta mancante.');
         $request=$a;unset($request['_fiscal_sales_block']);
         $signature=hash('sha256',json_encode($request));
-        checkInput(one("SELECT GET_LOCK('shub_lab_company_1',10) AS l")['l']==1,'Azienda occupata, riprova.');
-        $link->begin_transaction();
+        if ($postgres) {
+            $link->begin_write();
+        } else {
+            checkInput(one("SELECT GET_LOCK('shub_lab_company_1',10) AS l")['l']==1,'Azienda occupata, riprova.');
+            $link->begin_transaction();
+        }
         $existing=one('SELECT digest,result FROM shub_requests WHERE token=?',[$key]);
         if($existing){checkInput(hash_equals($existing['digest'],$signature),'Identificativo già usato per una richiesta diversa.');$out=json_decode($existing['result'],true);}
         else{
@@ -389,7 +406,7 @@ try{
     }
     ob_end_clean();echo json_encode(['ok'=>true,'result'=>$out],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
 }catch(Throwable $e){
-    if(isset($link)&&$link instanceof mysqli)$link->rollback();
+    if(isset($link) && ($link instanceof mysqli || $link instanceof LedgerDatabase)) $link->rollback();
     ob_end_clean();fwrite(STDERR,get_class($e).': '.$e->getMessage().' at '.$e->getFile().':'.$e->getLine().PHP_EOL);
     echo json_encode(['ok'=>false,'error'=>$e instanceof DomainException?$e->getMessage():'Operazione contabile non completata.'],JSON_INVALID_UTF8_SUBSTITUTE);exit(1);
 }

@@ -11,12 +11,14 @@ from decimal import Decimal
 from uuid import NAMESPACE_URL, UUID, uuid5
 from django.utils import timezone
 from django.conf import settings
+from django.db import DatabaseError
 from django.http import JsonResponse, Http404
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.cache import never_cache
 from .access import AccountingNotLinked, session_required, membership_for
+from . import postgres_ledger
 from .models import DocumentReading, SalesXmlProfile
 from django import forms
 
@@ -42,6 +44,8 @@ class IssuerForm(forms.ModelForm):
 
 
 def binding(org):
+    if postgres_ledger.enabled():
+        return postgres_ledger.ledger_connection(org)
     directory = os.environ.get('SHUB_ACCOUNTING_CONFIG_DIR')
     if directory:
         identifier = UUID(str(org))
@@ -84,11 +88,16 @@ def php_binary():
 
 
 def execute(config, command):
-    result = subprocess.run([php_binary(), '-d', 'display_errors=0', str(settings.BASE_DIR/'finance/engine.php')],
+    backend = config.get('backend', 'mysql')
+    ledger_php = os.environ.get('SHUB_LEDGER_PHP') if backend == 'postgresql' else None
+    php = [ledger_php or php_binary(), '-d', 'display_errors=0']
+    process_env = {**os.environ, 'SHUB_LAB_PASSWORD': config['password'], 'SHUB_BOOK_USER':config.get('user','shub_lab'),
+                   'SHUB_BOOK_DB':config.get('database','gazie'), 'SHUB_BOOK_HOST':config.get('host','127.0.0.1'),
+                   'SHUB_BOOK_PORT':str(config.get('port',3317)), 'SHUB_BOOK_BACKEND':backend,
+                   'SHUB_BOOK_ORGANIZATION': config.get('organization', '')}
+    result = subprocess.run([*php, str(settings.BASE_DIR/'finance/engine.php')],
         input=json.dumps(command, ensure_ascii=False).encode(), capture_output=True, timeout=30,
-        env={**os.environ, 'SHUB_LAB_PASSWORD': config['password'], 'SHUB_BOOK_USER':config.get('user','shub_lab'),
-             'SHUB_BOOK_DB':config.get('database','gazie'), 'SHUB_BOOK_HOST':config.get('host','127.0.0.1'),
-             'SHUB_BOOK_PORT':str(config.get('port',3317))})
+        env=process_env)
     try:
         data = json.loads(result.stdout)
     except (ValueError, UnicodeError) as exc:
@@ -117,8 +126,18 @@ def ordinary_sales_block(organization, when):
 
 
 def can_activate_book(request):
-    return (settings.DEBUG and not os.environ.get('SHUB_ACCOUNTING_CONFIG_DIR')
+    return postgres_ledger.enabled() or (settings.DEBUG and not os.environ.get('SHUB_ACCOUNTING_CONFIG_DIR')
             and request.META.get('REMOTE_ADDR') in ('127.0.0.1','::1'))
+
+
+class BookIdentityForm(forms.Form):
+    name = forms.CharField(label='Denominazione', max_length=50)
+    tax = forms.RegexField(r'(?i)^(?:[0-9]{11}|[a-z0-9]{16})$', label='Codice fiscale', max_length=16)
+    vat = forms.RegexField(r'^[0-9]{11}$', label='Partita IVA', max_length=11, required=False,
+                          help_text='Lascia vuoto se l’azienda o l’ente ha solo il codice fiscale.')
+
+    def clean_tax(self):
+        return self.cleaned_data['tax'].upper()
 
 
 @never_cache
@@ -129,7 +148,7 @@ def workspace(request, organization_id):
     member = membership_for(request, organization_id)
     try:
         binding(organization_id)
-    except Http404:
+    except AccountingNotLinked:
         if member.role!='owner' or not can_activate_book(request): raise
         return setup_page(request,member.organization)
     profile=SalesXmlProfile.objects.filter(organization_id=organization_id).first()
@@ -148,19 +167,32 @@ def activate(request, organization_id):
         raise Http404
     try:
         binding(organization_id)
-    except Http404:
-        try: provision(member.organization,request.POST)
-        except (ValueError,pymysql.Error,OSError) as exc:
-            msg=str(exc) if isinstance(exc,ValueError) else 'Configurazione non riuscita: verificare il servizio MySQL locale e lo stato degli archivi.'
-            return setup_page(request,member.organization,error=msg)
+    except AccountingNotLinked:
+        form = BookIdentityForm(request.POST)
+        if not form.is_valid():
+            return setup_page(request, member.organization, form=form, status=400)
+        try:
+            if postgres_ledger.enabled():
+                postgres_ledger.provision(member, form.cleaned_data)
+            else:
+                provision(member.organization, form.cleaned_data)
+        except PermissionError as exc:
+            raise Http404 from exc
+        except (ValueError, pymysql.Error, OSError, DatabaseError) as exc:
+            msg = str(exc) if isinstance(exc, ValueError) else 'Attivazione non riuscita. Riprova o contatta l’amministratore.'
+            return setup_page(request, member.organization, form=form, error=msg, status=400)
+        if postgres_ledger.enabled():
+            return redirect('ledger', organization_id=organization_id)
     return redirect('finance-workspace',organization_id=organization_id)
 
 
-def setup_page(request, org, error=''):
+def setup_page(request, org, *, form=None, error='', status=200):
     from .document_reading import recent_pdf_versions
 
+    if form is None:
+        form = BookIdentityForm(initial={'name': org.name})
     return render(request,'core/finance_setup.html',{'org':org,'error':error,
-        'pdf_versions':recent_pdf_versions(org),'identity':request.POST},status=400 if error else 200)
+        'pdf_versions':recent_pdf_versions(org),'form':form},status=status)
 
 
 @never_cache

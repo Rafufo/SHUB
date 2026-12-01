@@ -18,7 +18,7 @@ function fiveMilleLedger($a) {
           MIN(r.codcon) AS account,SUM(r.import) AS liquid
         FROM gaz_001rigmoc r JOIN gaz_001tesmov t ON t.id_tes=r.id_tes
         WHERE t.datreg BETWEEN ? AND ? AND t.caucon NOT IN ('CHI','APE','GIR','RCF','SRF') AND $treasury
-        GROUP BY r.id_tes HAVING lo=? AND hi=?
+        GROUP BY r.id_tes HAVING MIN(r.darave)=? AND MAX(r.darave)=?
     ) SELECT r.id_rig AS line_id,t.id_tes AS entry,t.datreg AS day,t.descri AS label,
         r.import AS amount,r.codcon AS account,t.numdoc AS document,
         (m.legs=1 AND m.account DIV 1000000=$bank) AS bank_payment

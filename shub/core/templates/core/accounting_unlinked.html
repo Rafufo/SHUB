@@ -4,6 +4,7 @@
 <h1>Registro contabile da collegare</h1>
 <section class="panel">
   <p>Questa sezione usa il registro di {{ org.name }}. Dopo il collegamento sarà possibile consultare le scritture e usare le funzioni contabili.</p>
-  {% if owner %}<p><a href="{% url 'organization-settings' org.pk %}">Apri i dati dell’ente</a></p>{% endif %}
+  {% if can_activate_book %}<p><a class="button" href="{% url 'finance-workspace' org.pk %}">Attiva contabilità</a></p>
+  {% elif owner %}<p><a href="{% url 'organization-settings' org.pk %}">Apri i dati dell’ente</a></p>{% endif %}
 </section>
 {% endblock %}

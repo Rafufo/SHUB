@@ -69,6 +69,15 @@ class SalesXmlProfile(models.Model):
     regime = models.CharField(max_length=4, choices=[('RF01','RF01 · ordinario')])
 
 
+class AccountingBook(models.Model):
+    organization = models.OneToOneField(Organization, primary_key=True, on_delete=models.PROTECT)
+    name = models.CharField(max_length=50)
+    tax = models.CharField(max_length=16)
+    vat = models.CharField(max_length=11, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class Membership(models.Model):
     class Role(models.TextChoices):
         OWNER = 'owner', 'Responsabile'

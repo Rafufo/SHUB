@@ -74,6 +74,6 @@ function importPurchaseXml($a,$actor){
     $booked=array_map(fn($r)=>$r['expiry'].':'.$r['amount'],$d['schedule']);
     sort($expected);sort($booked);
     checkInput($expected===$booked,'Le scadenze calcolate in contabilità non coincidono con l’XML.');
-    $link->execute_query('UPDATE gaz_001tesdoc SET fattura_elettronica_original_content=?,fattura_elettronica_original_name=? WHERE id_tes=?',[base64_decode($a['xml'],true),'fattura-'.$p['sha256'].'.xml',$result['id']]);
+    saveOriginalXml($result['id'], 'fattura-'.$p['sha256'].'.xml', base64_decode($a['xml'], true));
     return $result;
 }

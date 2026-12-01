@@ -25,9 +25,12 @@ def session_required(view):
             if request.path.startswith('/api/'):
                 response = JsonResponse({'error': str(exc), 'code': 'accounting_unlinked'}, status=409)
             else:
+                from .finance import can_activate_book
+
                 status = 200 if request.method in ('GET', 'HEAD') else 409
                 response = render(request, 'core/accounting_unlinked.html', {
                     'org': member.organization, 'owner': member.role == 'owner',
+                    'can_activate_book': member.role == 'owner' and can_activate_book(request),
                 }, status=status)
             add_never_cache_headers(response)
             return response

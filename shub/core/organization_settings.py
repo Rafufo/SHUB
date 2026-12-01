@@ -18,7 +18,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from .access import membership_for, session_required
 from .closing_adjustments import check_owner
 from .document_reading import recent_pdf_versions
-from .finance import IssuerForm, binding, book_display_name, execute
+from .finance import IssuerForm, binding, book_display_name, can_activate_book, execute
 from .mail_autoconfig import MailProvider, discover_mail_provider, mail_domain
 from .member_operations import actor_audit
 from .models import Organization, OrganizationMailConnection, OrganizationSettings, SalesXmlProfile
@@ -309,7 +309,8 @@ def settings_home(request, organization_id):
     return render(request,'core/organization_settings.html',{'org':org,'contact_form':contact_form,
         'billing_form':billing_form,'name_form':name_form,'pdf_versions':recent_pdf_versions(org),
         'error':error,'saved':request.GET.get('salvato'), 'data':data,
-        'book':book,'book_issue':book_issue,'smtp_form':smtp_form,'mail_account':connection,
+        'book':book,'book_issue':book_issue,'can_activate_book':can_activate_book(request),
+        'smtp_form':smtp_form,'mail_account':connection,
         'mail_configured':bool(connection or legacy_settings(org)), 'mail_mode':outgoing_mail_mode(org,connection),
         'editing_mail':action in ('smtp','connect_mail','check_mail','test_mail'),
         'auto_form':auto_form,'editing_auto':action=='connect_auto'},status=400 if error else 200)

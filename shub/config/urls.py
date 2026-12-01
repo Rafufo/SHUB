@@ -110,7 +110,7 @@ urlpatterns = [
     path('organizations/<uuid:organization_id>/tesoreria/riconciliazione/',reconcile),
     path('organizations/<uuid:organization_id>/tesoreria/giornale/',cashbook),
     path('organizations/<uuid:organization_id>/tesoreria/',treasury),
-    path('organizations/<uuid:organization_id>/contabilita/',ledger),
+    path('organizations/<uuid:organization_id>/contabilita/',ledger,name='ledger'),
     path('organizations/<uuid:organization_id>/prestiti/',finance.loans),
     path('organizations/<uuid:organization_id>/contributi/',finance.grants),
     path('organizations/<uuid:organization_id>/attivita/',finance.activities),
