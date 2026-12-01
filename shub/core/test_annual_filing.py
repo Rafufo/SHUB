@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import Http404
 from django.test import TestCase
 
 from .models import AnnualFiling, AssemblyResolution, Membership, Organization
@@ -41,6 +42,15 @@ class AnnualFilingTests(TestCase):
     def deposit(self, day="2027-04-12"):
         return self.client.post(self.url, dict(action="deposit", filed=day, protocol="RUNTS-123",
                                               receipt=SimpleUploadedFile("ricevuta.eml", b"test receipt")))
+
+    def test_practice_opens_when_the_ledger_is_not_connected(self):
+        with patch('core.cash_report.binding', side_effect=Http404):
+            page = self.client.get(self.url)
+            self.assertContains(page, 'Registro contabile da collegare')
+            self.assertNotContains(page, 'Genera bilancio PDF')
+            self.assertEqual(self.client.post(self.url, {'action':'prepare'}).status_code, 409)
+            self.assertEqual(self.client.get(self.url + '&file=bilancio').status_code, 404)
+            self.assertFalse(AnnualFiling.objects.filter(organization=self.org).exists())
 
     def test_native_statement_minutes_and_receipt(self):
         self.assertEqual(self.generate().status_code, 302)

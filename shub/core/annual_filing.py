@@ -279,6 +279,7 @@ def annual_filing(request, organization_id):
     allowed_now = schema in allowed
     live = {}
     error = ''
+    ledger_missing = False
     if available and allowed_now and not (filing and filing.approval_date):
         try:
             if schema == 'E':
@@ -286,6 +287,8 @@ def annual_filing(request, organization_id):
             else:
                 from .annual_projection import project_annual
                 live = project_annual(member, year, schema)
+        except Http404:
+            ledger_missing = True
         except (ValueError, OSError, subprocess.TimeoutExpired):
             error = 'Il registro contabile non è disponibile. Riprova dopo il ripristino del collegamento contabile.'
     initial = {key: getattr(filing, key) for key in ("basis", "basis_note", "activities_note", "campaigns_note")} if filing else {"basis": live.get("suggested")}
@@ -297,9 +300,15 @@ def annual_filing(request, organization_id):
         forms_by_action['prepare'].fields['eligible'].label = 'Confermo lo schema scelto e la completezza delle scritture e dei comparativi.'
     if request.method == "POST":
         action = request.POST.get("action")
+        if ledger_missing and action != 'deposit':
+            error = 'Collega il registro contabile dell’ente per elaborare il bilancio.'
+            action = ''
         if action in ('map', 'detail', 'maturity', 'mission', 'figurative'):
             try:
                 save_worksheet(member, year, schema, request.POST)
+            except Http404:
+                ledger_missing = True
+                error = 'Collega il registro contabile dell’ente per elaborare il bilancio.'
             except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
                 error = str(exc)
             else:
@@ -336,6 +345,7 @@ def annual_filing(request, organization_id):
     return render(request, "core/annual_filing.html", {**live, **forms_by_action, "org": member.organization,
         "year": year, "filing": filing, "owner": owner, "available": available, "closed": today.year > year,
         'schema': schema, 'allowed': allowed, 'allowed_now': allowed_now, 'profile': profile, 'mission_items': mission,
+        'ledger_missing': ledger_missing,
         'figures': figure_rows(live.get('disclosures', {})), 'assisted': bool(profile or schema != 'E'),
         'detail_query': detail_query, 'detail_page': details[:30], 'detail_count': len(details),
         "deadline": date(year, 12, 31) + timedelta(days=180), "error": error,
