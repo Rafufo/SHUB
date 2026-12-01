@@ -34,12 +34,15 @@ class MetaConnectionTests(TestCase):
         token='demo-page-token-123456'
         replies=[{'access_token':'demo-short-token-123456'},{'access_token':'demo-long-token-123456'},
             {'data':[{'id':'120','name':'Pagina Museo','access_token':token,
-                      'instagram_business_account':{'id':'450','username':'museo_ig'}}]}]
+                      'instagram_business_account':{'id':'450','username':'museo_ig'}}]},
+            {'data': {'app_id': '123456789', 'is_valid': True, 'granular_scopes': [
+                {'scope': 'pages_show_list', 'target_ids': ['120']},
+            ]}}]
         with patch('core.meta_connection.exchange',side_effect=[(json.dumps(x).encode(),{}) for x in replies]) as exchange:
             response=self.client.get(callback,{'state':state,'code':'codice'},secure=True)
         self.assertRedirects(response,reverse('meta-select',args=[self.org.pk]),fetch_redirect_response=False)
-        self.assertEqual(exchange.call_count,3)
-        self.assertEqual(exchange.call_args.args[3],'Bearer demo-long-token-123456')
+        self.assertEqual(exchange.call_count,4)
+        self.assertEqual(exchange.call_args_list[2].args[3],'Bearer demo-long-token-123456')
         self.assertEqual(self.client.get(callback,{'state':state,'code':'codice'},secure=True).status_code,403)
         page=self.client.get(response.url,secure=True)
         self.assertContains(page,'Pagina Museo')
@@ -60,14 +63,14 @@ class MetaConnectionTests(TestCase):
         self.assertEqual(SocialAccount.objects.count(),2)
 
     @patch('core.meta_connection.exchange')
-    def test_empty_page_listing_uses_only_explicit_page_grants(self, exchange):
+    def test_page_listing_includes_missing_pages_from_explicit_grants(self, exchange):
         app = ('123456789', 'a' * 32, 'v27.0', 'https://testserver/connettori/meta/ritorno/')
         replies = [
             {'access_token': 'demo-short-token-123456'},
             {'access_token': 'demo-long-token-123456'},
-            {'data': []},
+            {'data': [{'id': '130', 'name': 'Pagina già elencata', 'access_token': 'demo-page-token-130'}]},
             {'data': {'app_id': app[0], 'is_valid': True, 'granular_scopes': [
-                {'scope': 'pages_show_list', 'target_ids': [120, '120', 'not-an-id']},
+                {'scope': 'pages_show_list', 'target_ids': [120, '120', '130', 'not-an-id']},
                 {'scope': 'instagram_basic', 'target_ids': ['450']},
             ]}},
             {'id': '120', 'name': 'Pagina Museo', 'access_token': 'demo-page-token-123456',
@@ -77,7 +80,7 @@ class MetaConnectionTests(TestCase):
 
         profiles = meta_catalog(app, 'codice', self.org)
 
-        self.assertEqual(set(profiles), {'facebook:120', 'instagram:450'})
+        self.assertEqual(set(profiles), {'facebook:120', 'facebook:130', 'instagram:450'})
         paths = [call.args[1] for call in exchange.call_args_list]
         self.assertEqual(paths[3:], ['/v27.0/debug_token', '/v27.0/120'])
         self.assertNotIn('demo-page-token-123456', profiles['facebook:120']['access'])

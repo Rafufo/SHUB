@@ -61,7 +61,7 @@ def lookup_token(payload):
 
 
 @sensitive_variables()
-def granted_pages(app_id, secret, version, token, proof):
+def granted_pages(app_id, secret, version, token, proof, listed_ids):
     raw, _ = exchange(GRAPH, f'/{version}/debug_token', {'input_token': token},
                       f'Bearer {app_id}|{secret}', limit=128 * 1024)
     payload = decode_json(raw)
@@ -78,7 +78,7 @@ def granted_pages(app_id, secret, version, token, proof):
         targets = scope.get('target_ids')
         if isinstance(targets, list):
             for target in targets:
-                if re.fullmatch(r'[0-9]{1,35}', str(target)):
+                if re.fullmatch(r'[0-9]{1,35}', str(target)) and str(target) not in listed_ids:
                     page_ids[str(target)] = None
     entries = []
     for page_id in list(page_ids)[:50]:
@@ -93,9 +93,9 @@ def granted_pages(app_id, secret, version, token, proof):
         entry = decode_json(raw)
         if isinstance(entry, dict) and entry.get('id') == page_id:
             entries.append(entry)
-    if not entries:
-        LOGGER.warning('Meta non ha restituito Pagine utilizzabili dagli accessi espliciti (%d identificativi).',
-                       len(page_ids))
+    if page_ids and len(entries) != len(page_ids):
+        LOGGER.warning('Meta ha restituito %d di %d Pagine aggiuntive dagli accessi espliciti.',
+                       len(entries), len(page_ids))
     return entries
 
 
@@ -118,15 +118,21 @@ def meta_catalog(app, code, org):
         entries = result.get('data') if isinstance(result,dict) else None
         if not isinstance(entries,list):
             raise ValueError('Meta non ha restituito le pagine autorizzate.')
-        pages.extend(entry for entry in entries[:50] if isinstance(entry, dict) and entry.get('access_token'))
+        pages.extend(entry for entry in entries[:50] if isinstance(entry, dict)
+                     and re.fullmatch(TOKEN_PATTERN, str(entry.get('access_token') or '')))
         paging = result.get('paging') or {}
         cursors = paging.get('cursors') or {}
         after = cursors.get('after')
         if not (paging.get('next') and isinstance(after,str) and 0<len(after)<=512):
             break
         query['after'] = after
-    if not pages:
-        pages = granted_pages(app_id, secret, version, token, proof)
+    listed_ids = {str(entry.get('id')) for entry in pages}
+    try:
+        pages.extend(granted_pages(app_id, secret, version, token, proof, listed_ids))
+    except ValueError:
+        if not pages:
+            raise
+        LOGGER.warning('Verifica delle Pagine autorizzate singolarmente non disponibile.')
     if not pages:
         return {}
     profiles = {}
