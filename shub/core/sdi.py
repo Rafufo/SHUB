@@ -198,14 +198,13 @@ def save_sdi_event(member, attempt, previous, action, data, document, today):
                                    evidence=data['evidence'],payload=payload,author=member.user)
 
 
-def correct_scope(member, year, identifier):
-    records = book(member, year, 'fiscal_invoices')
+def invoice_in(records, identifier):
     if not identifier:
-        return records, None
+        return None
     row = next((r for r in records if int(r['id']) == identifier),None)
     if not row:
         raise Http404
-    return records, row
+    return row
 
 
 @never_cache
@@ -222,16 +221,23 @@ def sdi_workspace(request, organization_id):
         number = forms.IntegerField(min_value=1,max_value=2**31-1,required=False).clean(request.GET.get('invoice'))
     except (ValueError,forms.ValidationError) as exc:
         return HttpResponseBadRequest(str(exc))
+    channel=SdiChannel.objects.filter(organization=org).first() or SdiChannel(organization=org)
     try:
-        records, row = correct_scope(member,year,number)
+        records = book(member, year, 'fiscal_invoices')
+    except Http404:
+        if request.method != 'GET' or any(key in request.GET for key in ('download', 'transport')):
+            raise
+        return render(request, 'core/sdi.html', {
+            'org': org, 'owner': owner, 'channel': channel, 'portal': PORTAL, 'unlinked': True,
+        })
     except (ValueError,OSError,TimeoutExpired):
         return HttpResponse('Registro contabile non disponibile.',status=503)
+    row = invoice_in(records, number)
     attempts = list(SdiAttempt.objects.filter(organization=org,invoice_id=number).prefetch_related('events__evidence__document').order_by('-pk')) if row else []
     current = attempts[0] if attempts else None
     last = last_event(current) if current else None
     delivery = last.outcome if last else 'prepared' if current else ''
     incoming = bool(row and row['tipdoc'] in ('AFA','AFC'))
-    channel=SdiChannel.objects.filter(organization=org).first() or SdiChannel(organization=org)
     configured_choice=selection(channel)
     if request.method=='GET' and 'transport' in request.GET and row:
         identifier=forms.IntegerField(min_value=1,max_value=2**63-1,required=False)
@@ -289,7 +295,7 @@ def sdi_workspace(request, organization_id):
                 fresh = list(SdiAttempt.objects.filter(organization=org,invoice_id=number).prefetch_related('events').order_by('-pk'))
                 latest = fresh[0] if fresh else None
                 event = last_event(latest) if latest else None
-                _, live_row = correct_scope(member,year,number)
+                live_row = invoice_in(book(member, year, 'fiscal_invoices'), number)
                 if request.POST.get('revision') != fingerprint([live_row,latest.pk if latest else 0,event.pk if event else 0]):
                     raise ValueError('Documento o esito cambiato. Ricarica prima di continuare.')
                 live_transport=latest.transmissions.filter(sandbox=False).first() if latest else None

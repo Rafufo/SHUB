@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import Http404
 from django.test import TestCase
 
 from .fiscal_models import SdiAttempt, SdiChannel, SdiEvent, SdiTransmission
@@ -58,6 +59,20 @@ class ChannelJourney(TestCase):
     def post(self,action,**values):
         revision=self.client.get(self.url).context['revision']
         return self.client.post(self.url,{'action':action,'revision':revision,**values})
+
+    def test_sdi_page_can_configure_channel_before_connecting_the_book(self):
+        url = self.base + 'adempimenti/sdi/'
+        with patch('core.sdi.book', side_effect=Http404):
+            response = self.client.get(url)
+            self.assertContains(response, 'Registro fatture da collegare')
+            self.assertContains(response, f'href="{self.editor}"')
+            self.assertNotContains(response, 'Nessuna corrispondenza')
+            self.assertEqual(self.client.get(self.url + '&download=1').status_code, 404)
+            self.assertEqual(self.client.get(self.url + '&transport=1&file=receipt').status_code, 404)
+            self.assertEqual(self.client.post(self.url, {'action': 'send'}).status_code, 404)
+            self.member.active = False
+            self.member.save(update_fields=['active'])
+            self.assertEqual(self.client.get(url).status_code, 404)
 
     def document(self,name,raw):
         response=self.client.post(f'/api{self.base}documents/',{'file':SimpleUploadedFile(name,raw)})

@@ -1,7 +1,11 @@
 {% load ui_assets %}<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="{% workspace_asset 'core/workspace.css' %}"><title>SdI e conservazione · SHUB</title></head><body>
 {% include 'core/_sidebar.html' with active='fiscal' %}<div class="shell"><main>
 
-<h1>SdI e conservazione</h1><p>Canale dell’ente <strong>{{ channel.get_method_display }}</strong>{% if channel.method == 'acube' %} · {{ channel.get_environment_display }}{% endif %}{% if owner %} · <a href="{% url 'sdi-channel' org.pk %}">Configura canale</a>{% endif %}</p><p>Prepara l’XML dalla fattura contabilizzata e trasmettilo con il canale scelto. <a href="{{ portal }}" target="_blank" rel="noopener noreferrer">Apri Fatture e Corrispettivi ↗</a></p>
+<h1>SdI e conservazione</h1><p>Canale dell’ente <strong>{{ channel.get_method_display }}</strong>{% if channel.method == 'acube' %} · {{ channel.get_environment_display }}{% endif %}{% if owner %} · <a href="{% url 'sdi-channel' org.pk %}">Configura canale</a>{% endif %}</p>
+{% if unlinked %}
+<section class="panel"><h2>Registro fatture da collegare</h2><p>Per vedere le fatture e inviarle allo SdI, collega il registro contabile dell’ente a SHUB.</p></section>
+{% else %}
+<p>Prepara l’XML dalla fattura contabilizzata e trasmettilo con il canale scelto. <a href="{{ portal }}" target="_blank" rel="noopener noreferrer">Apri Fatture e Corrispettivi ↗</a></p>
 {% if error %}<p role="alert" class="warning">{{ error }} <a href="?year={{ year|stringformat:'s' }}&amp;invoice={{ row.id|stringformat:'s' }}">Ricarica documento</a></p>{% endif %}
 {% if row %}<section class="panel"><div class="section-head"><h2>{{ row.numfat }} · {{ row.partner }}</h2><a href="/organizations/{{ org.pk }}/fatture/?documento={{ row.id|stringformat:'s' }}">Apri la fattura</a></div><p>Data {{ row.datfat }} · Prima nota {{ row.entry }}</p>
 {% if incoming %}{% if row.has_xml %}<a href="/api/organizations/{{ org.pk }}/fatture/?id={{ row.id|stringformat:'s' }}&amp;original=1">Scarica il file ricevuto</a>{% else %}<p>Da collegare all’originale della fattura ricevuta.</p>{% endif %}
@@ -22,4 +26,5 @@
 {% if owner and not conservation %}{% if incoming and row.has_xml or delivery == 'delivered' or delivery == 'unavailable' %}<details{% if action == 'preserve' %} open{% endif %}><summary>Registra conservazione</summary><form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">{{ forms.preserve.as_div }}<button name="action" value="preserve">Registra presa in carico</button></form></details>{% endif %}{% endif %}</section>{% endif %}
 <section class="panel"><h2>Fatture contabilizzate</h2><form method="get"><label>Anno<input type="number" name="year" min="2026" max="{{ today.year|stringformat:'s' }}" value="{{ year|stringformat:'s' }}" required></label><label>Numero o controparte<input name="q" value="{{ request.GET.q }}" maxlength="100"></label><button>Cerca</button></form>
 {% if result_count > 80 %}<p>Mostrate 80 fatture su {{ result_count }}.</p>{% endif %}<div class="table-wrap"><table><thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Originale XML</th></tr></thead><tbody>{% for doc in records %}<tr><td><a href="?year={{ year|stringformat:'s' }}&amp;invoice={{ doc.id|stringformat:'s' }}">{{ doc.numfat }} · {% if doc.tipdoc == 'FAI' or doc.tipdoc == 'FNC' %}Vendita{% else %}Acquisto{% endif %}</a></td><td>{{ doc.partner }}</td><td>{{ doc.datfat }}</td><td>{{ doc.has_xml|yesno:'Presente,Da acquisire' }}</td></tr>{% empty %}<tr><td colspan="4">Nessuna corrispondenza.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endif %}
 </main></div></body></html>
