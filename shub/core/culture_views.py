@@ -166,7 +166,8 @@ def profiles(request,organization_id):
     if profile_rows:
         from .culture_models import CultureSyncRun
         runs=CultureSyncRun.objects.filter(profile__organization=org).select_related('profile').order_by('-pk')[:40]
-    return render(request,'core/culture_sync.html',{'org':org,'form':form,'profiles':profile_rows,'runs':runs,'error':error},
+    return render(request,'core/culture_sync.html',{'org':org,'form':form,'profiles':profile_rows,'runs':runs,
+        'error':error,'now':timezone.now()},
         status=400 if error else 200)
 
 

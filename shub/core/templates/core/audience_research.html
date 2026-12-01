@@ -16,13 +16,13 @@
 {% if item.kind == 'leads' %}<button name="action" value="adopt">Collega o crea anagrafica CRM</button>{% endif %}</form>{% endif %}
 </section>
 {% elif job %}
-<section class="panel"><h2>{{ job.get_kind_display }} · {{ job.parameters.topic }}</h2>
-<p>{{ job.get_status_display }}{% if job.parameters.territory %} · {{ job.parameters.territory }}{% endif %}</p>
-{% if job.status == 'queued' or job.status == 'running' %}<a href="{{ request.path }}">Aggiorna stato</a>{% endif %}
+<section class="panel" id="research-{{ job.pk }}" data-job-state="{{ job.status }}" tabindex="-1"><h2>{{ job.get_kind_display }} · {{ job.parameters.topic }}</h2>
+{% if job.parameters.territory %}<p>{{ job.parameters.territory }}</p>{% endif %}
+{% include 'core/_job_progress.html' with state=job.status label=job.get_status_display message="Ricerca delle opportunità" %}
 {% if job.error %}<p role="alert">{{ job.error }}</p>{% endif %}
-{% if job.status == 'failed' and editable %}<form method="post">{% csrf_token %}<button name="action" value="retry">Riprova</button></form>{% endif %}
+{% if job.status == 'failed' and editable %}<form method="post" data-wait-label="Avvio della ricerca…">{% csrf_token %}<button name="action" value="retry">Riprova</button></form>{% endif %}
 {% if job.status == 'done' %}
-{% if job.kind == 'funding' and editable %}<form method="post">{% csrf_token %}<button name="action" value="rerun">Ripeti ricerca</button></form>{% endif %}
+{% if job.kind == 'funding' and editable %}<form method="post" data-wait-label="Avvio della ricerca…">{% csrf_token %}<button name="action" value="rerun">Ripeti ricerca</button></form>{% endif %}
 {% if stale_funding %}
 <p>Ripeti la ricerca per aggiornare i risultati con il filtro per tema, territorio e scadenza.</p>
 {% else %}
@@ -41,7 +41,7 @@
 {% endif %}
 </section>
 {% elif editable %}
-<section class="panel"><h2>Nuova ricerca</h2><form method="post">{% csrf_token %}{{ form.as_div }}<button name="action" value="search">Avvia ricerca</button></form></section>
+<section class="panel"><h2>Nuova ricerca</h2><form method="post" data-wait-label="Avvio della ricerca…">{% csrf_token %}{{ form.as_div }}<button name="action" value="search">Avvia ricerca</button></form></section>
 {% endif %}
 {% if not item and not job %}
 <section class="panel"><h2>Opportunità salvate</h2><ul>{% for entry in items %}

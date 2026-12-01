@@ -7,22 +7,30 @@
 {% for profile in profiles %}
 <article>
 <h3>{{ profile.get_provider_display }} · {{ profile.namespace }}</h3>
+<div id="sync-{{ profile.pk }}" tabindex="-1" data-job-state="{% if profile.claim %}running{% elif profile.due and profile.due <= now %}queued{% else %}idle{% endif %}">
 <p>{% if profile.due %}Prossima esecuzione {{ profile.due|date:'d/m/Y H:i' }}{% else %}Su richiesta{% endif %}{% if profile.interval %} · ogni {{ profile.interval }} ore{% endif %}{% if profile.cursor %} · riprende dalla pagina successiva{% endif %}{% if profile.originals %} · file e versioni Drive{% endif %}</p>
-{% if profile.last_report %}<p>{{ profile.last_report }}</p>{% endif %}
+{% if profile.claim %}
+{% include 'core/_job_progress.html' with state="running" label="In corso" message="Sincronizzazione" %}
+{% elif profile.due and profile.due <= now %}
+{% include 'core/_job_progress.html' with state="queued" label="In coda" message="Sincronizzazione" %}
+{% else %}
+{% include 'core/_job_progress.html' with state="idle" label=profile.last_report %}
+{% endif %}
+</div>
 <details><summary>Configurazione e avvio</summary>
 <p>Prefisso credenziali del servizio <code>SHUB_SYNC_{{ profile.pk.hex|upper }}_</code></p>
 <form method="post" class="subnav">{% csrf_token %}<input type="hidden" name="profile" value="{{ profile.pk }}">
-<button name="action" value="queue">Sincronizza ora</button>
-{% if profile.cursor %}<button name="action" value="restart">Riparti dalla prima pagina</button>{% endif %}
+<button name="action" value="queue" data-wait-label="Avvio della sincronizzazione…">Sincronizza ora</button>
+{% if profile.cursor %}<button name="action" value="restart" data-wait-label="Avvio della sincronizzazione…">Riparti dalla prima pagina</button>{% endif %}
 {% if profile.due or profile.interval %}<button name="action" value="pause">Sospendi</button>{% endif %}
 <label>Ripeti ogni <input name="interval" type="number" min="1" max="168" value="{{ profile.interval|default:'24' }}"> ore</label>
-<button name="action" value="schedule">Programma</button></form>
+<button name="action" value="schedule" data-wait-label="Salvataggio della programmazione…">Programma</button></form>
 </details>
 </article>
 {% empty %}<p>Aggiungi una sorgente per sincronizzare i dati su richiesta o a intervalli.</p>{% endfor %}
 </section>
 <details class="panel"{% if error %} open{% endif %}><summary>Nuova sorgente</summary>
 <form method="post">{% csrf_token %}{{ form.as_div }}<button name="action" value="configure">Salva sorgente</button></form></details>
-<section class="panel"><h2>Ultime esecuzioni</h2>
+<section class="panel" id="sync-history" data-job-summary><h2>Ultime esecuzioni</h2>
 <ul>{% for run in runs %}<li>{{ run.created_at|date:'d/m/Y H:i' }} · {{ run.profile.get_provider_display }} · {{ run.report }}</li>{% empty %}<li>In attesa delle prime esecuzioni.</li>{% endfor %}</ul></section>
 {% endblock %}

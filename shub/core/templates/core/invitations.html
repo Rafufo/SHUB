@@ -3,7 +3,7 @@
 {% if local_only %}
 <p>Per spedire un invito con un link utilizzabile dai destinatari, apri SHUB dal suo indirizzo online.</p>
 {% if test_address %}<form method="post" action="{% url 'organization-settings' org.pk %}">
-  {% csrf_token %}<button name="action" value="test_mail">Invia email di prova a {{ test_address }}</button>
+  {% csrf_token %}<button name="action" value="test_mail" data-wait-label="Invio del messaggio di prova…">Invia email di prova a {{ test_address }}</button>
 </form>{% endif %}
 {% endif %}
 {% if link %}<section class="panel">
@@ -17,7 +17,7 @@
 </section><script src="{% workspace_asset 'core/invitation_link.js' %}" defer></script>{% endif %}
 {% if email_available %}
 <section class="panel"><h2>Nuovo invito</h2><form method="post">{% csrf_token %}{{ form.as_div }}
-<button name="action" value="invite_email">Invia invito</button></form></section>
+<button name="action" value="invite_email" data-wait-label="Invio dell’invito…">Invia invito</button></form></section>
 {% elif not local_only or not test_address %}
 <p><a href="{% url 'organization-settings' org.pk %}#posta">Apri Posta in uscita</a> per collegare la casella dell’ente.</p>
 {% endif %}

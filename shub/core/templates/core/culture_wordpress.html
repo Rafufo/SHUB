@@ -9,7 +9,7 @@
 {{ edition.data.description|linebreaks }}
 {% else %}<p>Pubblica prima un’edizione sul portale SHUB con diritti validi.</p>{% endif %}
 {% if not form.profile.field.queryset.exists %}<p>Configura una sorgente WordPress di tipo Articoli in Sincronizzazioni.</p>{% endif %}
-<form method="post">{% csrf_token %}{{ form.as_div }}
+<form method="post" data-wait-label="Comunicazione con WordPress…">{% csrf_token %}{{ form.as_div }}
 <input type="hidden" name="edition" value="{{ edition.pk|stringformat:'s' }}">
 {% if edition %}<button name="action" value="publish">Pubblica o aggiorna su WordPress</button>{% endif %}
 {% if targets %}<button name="action" value="withdraw">Ritira da WordPress</button>{% endif %}

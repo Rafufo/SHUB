@@ -9,7 +9,7 @@
 <form method="post">{% csrf_token %}
 <input type="hidden" name="revision" value="{{ revision }}">
 <input type="hidden" name="transport" value="{{ transport.pk|stringformat:'s' }}">
-<button name="action" value="refresh_transport">Aggiorna esito A-Cube</button></form>
+<button name="action" value="refresh_transport" data-wait-label="Verifica dell’esito presso A-Cube…">Aggiorna esito A-Cube</button></form>
 {% endif %}
 {% if transport.recoverable and active_attempt %}
 <details{% if action == 'recover' %} open{% endif %}><summary>Registra prova del mancato invio</summary>

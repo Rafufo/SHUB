@@ -182,6 +182,12 @@ main tr.selected{background:var(--accent-soft)}
 .filters,.period,.register-tools,.inline-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .filters label,.period label{margin-top:0}
 .status-line{color:var(--muted);font-size:12.5px}
+.work-status.is-active{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-weight:600}
+.work-status:empty{display:none}
+.work-status.is-active::before,button[aria-disabled=true]::before{content:"";display:inline-block;flex:none;width:1em;height:1em;border:2px solid var(--line-2);border-top-color:currentColor;border-radius:50%;animation:work-spin .8s linear infinite}
+button[aria-disabled=true]::before{margin-inline-end:8px;vertical-align:-2px;border-color:transparent;border-top-color:currentColor}
+@keyframes work-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.work-status.is-active::before,button[aria-disabled=true]::before{animation:none}}
 .filing-progress{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0;color:var(--muted);font-size:12.5px}
 .filing-progress>*{border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--surface)}
 .filing-form{max-width:720px}

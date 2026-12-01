@@ -111,7 +111,20 @@ async function loadVersions(id){const org=selected;const data=await api(document
 $('searchForm').onsubmit=e=>{e.preventDefault();run(loadDocuments,e.currentTarget);};
 $('uploadForm').onsubmit=e=>{e.preventDefault();run(async()=>{const data=new FormData();data.append('title',$('docTitle').value);data.append('file',$('docFile').files[0]);const result=await api(documentPath(),'POST',data);$('uploadForm').reset();$('search').value='';await loadDocuments();await loadVersions(result.document_id);$('notice').textContent='Documento salvato.';},e.currentTarget);};
 $('versionForm').onsubmit=e=>{e.preventDefault();run(async()=>{const data=new FormData();data.append('file',$('versionFile').files[0]);const id=selectedDocument;await api(documentPath()+id+'/','POST',data);$('versionForm').reset();await loadVersions(id);$('notice').textContent='Nuova versione salvata. Gli originali sono conservati.';},e.currentTarget);};
-async function run(task,form){$('notice').textContent='';const button=form?.querySelector('button');if(button)button.disabled=true;try{await task();}catch(error){$('notice').textContent=error.message;}finally{if(button)button.disabled=false;}}
+async function run(task,form){
+ const notice=$('notice');
+ const pending=form?.dataset.waitLabel;
+ notice.textContent=pending||'';
+ if(pending)notice.classList.add('work-status','is-active');
+ const button=form?.querySelector('button');
+ if(button)button.disabled=true;
+ try{await task();}
+ catch(error){notice.textContent=error.message;}
+ finally{
+  if(pending)notice.classList.remove('is-active');
+  if(button)button.disabled=false;
+ }
+}
 $('createForm').onsubmit=e=>{e.preventDefault();run(async()=>{const org=await api('organizations/','POST',{name:$('name').value});$('name').value='';await detail(org.id);},e.currentTarget);};
 $('renameForm').onsubmit=e=>{e.preventDefault();run(async()=>{await api('organizations/'+selected+'/','PATCH',{name:$('newName').value});await detail(selected);$('notice').textContent='Nome aggiornato.';},e.currentTarget);};
 $('logout').onclick=()=>run(async()=>{await api('logout/','POST');selected=null;$('entities').replaceChildren();$('orgName').textContent='';$('newName').value='';history.replaceState(null,'','/');screen('access');});

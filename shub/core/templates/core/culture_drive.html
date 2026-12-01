@@ -8,6 +8,6 @@
 <a href="/api/organizations/{{ org.pk }}/documents/{{ link.drive_document_id }}/versions/{{ link.drive_version_id }}/download/">Scarica {{ link.drive_version.original_name }}</a> · <a href="{% url 'culture-agents' org.pk %}?documento={{ link.drive_document_id }}">Analizza con IA</a>
 {% else %}<p>Acquisisci i file binari di Drive nell’archivio riservato. Documenti, fogli e presentazioni Google vengono esportati in formato Office.</p>{% endif %}
 {% if profile %}<p>Con il token vuoto viene usato il profilo della cartella.</p>{% endif %}
-<form method="post">{% csrf_token %}{{ form.as_div }}<button>Acquisisci versione</button></form>
+<form method="post" data-wait-label="Acquisizione del file da Drive…">{% csrf_token %}{{ form.as_div }}<button>Acquisisci versione</button></form>
 </section>
 {% endblock %}

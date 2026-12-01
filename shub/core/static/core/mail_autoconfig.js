@@ -14,6 +14,7 @@
   function reset() {
     pending?.abort();
     status.textContent = '';
+    status.classList.remove('is-active');
     password.labels[0].textContent = 'Password della casella';
     passwordGroup.hidden = false;
     password.disabled = false;
@@ -30,6 +31,7 @@
     const request = new AbortController();
     pending = request;
     status.textContent = 'Cerco le impostazioni del gestore…';
+    status.classList.add('work-status', 'is-active');
     try {
       const params = new URLSearchParams({domain});
       const response = await fetch(form.dataset.lookup+'?'+params,{signal:request.signal});
@@ -57,6 +59,8 @@
       }
     } catch {
       if (!request.signal.aborted) status.textContent = 'Completa il collegamento per riprovare la ricerca.';
+    } finally {
+      if (pending === request) status.classList.remove('is-active');
     }
   }
 

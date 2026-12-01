@@ -4,11 +4,12 @@
 
 <h1>Analisi documenti e fascicoli</h1>
 {% if job %}
-<section class="panel">
-<h2>{{ job.get_kind_display }}</h2><p>{{ job.get_status_display }}{% if job.case %} · {{ job.case.title }}{% endif %}{% if job.engine %} · {{ job.engine }}{% endif %}</p>
-{% if job.status == 'queued' or job.status == 'running' %}<a href="{{ request.path }}">Aggiorna stato</a>{% endif %}
+<section class="panel" id="analysis-{{ job.pk }}" data-job-state="{{ job.status }}" tabindex="-1">
+<h2>{{ job.get_kind_display }}</h2>
+{% include 'core/_job_progress.html' with state=job.status label=job.get_status_display message="Analisi con IA" %}
+{% if job.case or job.engine %}<p>{% if job.case %}{{ job.case.title }}{% endif %}{% if job.case and job.engine %} · {% endif %}{{ job.engine }}</p>{% endif %}
 {% if job.error %}<p role="alert">{{ job.error }}</p>{% endif %}
-{% if job.status == 'failed' and configured and editable %}<form method="post">{% csrf_token %}<button name="action" value="retry">Riprova</button></form>{% endif %}
+{% if job.status == 'failed' and configured and editable %}<form method="post" data-wait-label="Avvio dell’analisi…">{% csrf_token %}<button name="action" value="retry">Riprova</button></form>{% endif %}
 {% if job.status == 'done' %}
 <p>{{ job.result.summary|linebreaksbr }}</p>
 {% if job.result.checklist %}<h3>Allegati del fascicolo</h3><ul>{% for item in job.result.checklist %}<li>{{ item.label }} · {{ item.state }}</li>{% endfor %}</ul>{% endif %}
@@ -23,10 +24,10 @@
 {% elif editable %}
 <section class="panel"><h2>Nuova analisi</h2>
 {% if configured %}<p>Per una sintesi o una scheda scegli le versioni. Per la verifica scegli il fascicolo e usa la sua checklist.</p>
-<form method="post">{% csrf_token %}{{ form.as_div }}<button>Avvia analisi</button></form>
+<form method="post" data-wait-label="Avvio dell’analisi…">{% csrf_token %}{{ form.as_div }}<button>Avvia analisi</button></form>
 {% else %}<p>Configura il motore IA locale o sulla VPS per avviare l’analisi.</p>{% endif %}</section>
 {% endif %}
-<section class="panel"><h2>Richieste recenti</h2><ul>
+<section class="panel" id="analysis-history" data-job-summary><h2>Richieste recenti</h2><ul>
 {% for entry in jobs %}<li><a href="{% url 'culture-agent-job' org.pk entry.pk %}">{{ entry.get_kind_display }} · {{ entry.created_at|date:'d/m/Y H:i' }}</a> · {{ entry.get_status_display }}{% if entry.case %} · {{ entry.case.title }}{% endif %}</li>{% empty %}<li>Nessuna analisi richiesta.</li>{% endfor %}
 </ul></section>
 {% endblock %}

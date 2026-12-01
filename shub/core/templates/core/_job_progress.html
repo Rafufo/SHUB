@@ -1,0 +1,5 @@
+<p data-job-label role="status" class="work-status{% if state == 'queued' or state == 'running' or state == 'sending' %} is-active{% endif %}">{% if state == 'queued' or state == 'running' or state == 'sending' %}{{ message }} · {{ label|lower }}…{% else %}{{ label }}{% endif %}</p>
+{% if state == 'queued' or state == 'running' or state == 'sending' %}
+<p data-job-notice role="status" hidden></p>
+<p><a href="{{ request.path }}">Aggiorna stato</a></p>
+{% endif %}

@@ -6,29 +6,29 @@
 {% if meta_status %}<p role="status">{{ meta_status }}</p>{% endif %}
 {% if post or job %}<p><a href="{% url 'audience-social' org.pk %}">Vai ai profili social</a></p>{% endif %}
 {% if post %}
-<section class="panel">
-<h2>{{ post.account.title }} · {{ post.get_state_display }}</h2>
+<section class="panel" id="publication-{{ post.pk }}" data-job-state="{{ post.state }}" tabindex="-1">
+<h2>{{ post.account.title }}</h2>
+{% include 'core/_job_progress.html' with state=post.state label=post.get_state_display message="Pubblicazione social" %}
 <p>{{ post.message|linebreaksbr }}</p>
 {% if post.link %}<p><a href="{{ post.link }}" rel="noopener noreferrer" target="_blank">Link del post</a></p>{% endif %}
 {% if post.image %}<p><a href="{{ post.image }}" rel="noopener noreferrer" target="_blank">Immagine del post</a> · {{ post.alternative }}</p>{% endif %}
 {% if post.remote_id %}<p>Riferimento Meta {{ post.remote_id }}</p>{% endif %}
 {% if post_report %}<p>{{ post_report }}</p>{% endif %}
-{% if post.state == 'queued' or post.state == 'sending' %}<a href="{{ request.path }}">Aggiorna stato</a>{% endif %}
 {% if editable and post.state == 'draft' or editable and post.state == 'failed' %}
 <details{% if error %} open{% endif %}><summary>Modifica bozza</summary>
 <form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">{{ post_form.as_div }}<button name="action" value="draft">Salva bozza</button></form></details>
 {% if owner and post.account.enabled %}
-<form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">{{ confirm_form.as_div }}<button name="action" value="publish">Pubblica sul profilo</button></form>
+<form method="post" data-wait-label="Avvio della pubblicazione…">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">{{ confirm_form.as_div }}<button name="action" value="publish">Pubblica sul profilo</button></form>
 {% endif %}{% endif %}
 {% if owner and post.state == 'unknown' %}
 <form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}"><label>ID Meta del post già pubblicato<input name="remote" maxlength="80" required></label><button name="action" value="reconcile">Verifica e collega pubblicazione</button></form>
 {% endif %}
 </section>
 {% elif job %}
-<section class="panel"><h2>{{ job.account.title }} · {{ job.get_status_display }}</h2><p>{{ job.parameters.goal }}</p>
-{% if job.status == 'queued' or job.status == 'running' %}<a href="{{ request.path }}">Aggiorna stato</a>{% endif %}
+<section class="panel" id="social-analysis-{{ job.pk }}" data-job-state="{{ job.status }}" tabindex="-1"><h2>{{ job.account.title }}</h2><p>{{ job.parameters.goal }}</p>
+{% include 'core/_job_progress.html' with state=job.status label=job.get_status_display message="Analisi social" %}
 {% if job_error %}<p role="alert">{{ job_error }}</p>{% endif %}
-{% if editable and job.status == 'failed' and can_retry %}<form method="post">{% csrf_token %}<button name="action" value="retry">Riprova</button></form>{% endif %}
+{% if editable and job.status == 'failed' and can_retry %}<form method="post" data-wait-label="Avvio dell’analisi social…">{% csrf_token %}<button name="action" value="retry">Riprova</button></form>{% endif %}
 {% if job.status == 'done' %}
 <h3>Metriche misurate</h3>
 <dl>{% for metric,stat in job.result.totals.items %}
@@ -64,7 +64,7 @@
 {% if editable and accounts %}
 <details class="panel"{% if error and request.POST.action == 'draft' %} open{% endif %}><summary>Nuova bozza</summary><form method="post">{% csrf_token %}{{ post_form.as_div }}<button name="action" value="draft">Salva bozza</button></form></details>
 {% if has_connected %}
-<details class="panel"{% if error and request.POST.action == 'metrics' %} open{% endif %}><summary>Raccogli dati e suggerimenti</summary><form method="post">{% csrf_token %}{{ metric_form.as_div }}<button name="action" value="metrics">Avvia raccolta e analisi</button></form></details>
+<details class="panel"{% if error and request.POST.action == 'metrics' %} open{% endif %}><summary>Raccogli dati e suggerimenti</summary><form method="post" data-wait-label="Avvio dell’analisi social…">{% csrf_token %}{{ metric_form.as_div }}<button name="action" value="metrics">Avvia raccolta e analisi</button></form></details>
 {% endif %}
 {% endif %}
 <section class="panel"><h2>Bozze e pubblicazioni</h2><ul>{% for entry in posts %}<li><a href="{% url 'audience-social-post' org.pk entry.pk %}">{{ entry.message|truncatechars:90 }}</a> · {{ entry.account.title }} · {{ entry.get_state_display }}</li>{% empty %}<li>Nessun post preparato.</li>{% endfor %}</ul></section>

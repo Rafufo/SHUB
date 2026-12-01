@@ -16,8 +16,11 @@
     return element;
   };
   const urlFor = version => scope + 'lettura-pdf/' + encodeURIComponent(version) + '/';
+  const enhanced = new WeakSet();
 
   function enable(form) {
+    if (enhanced.has(form)) return;
+    enhanced.add(form);
     const controls = Array.from(form.querySelectorAll('[data-document-profile]'));
     const file = controls.find(control => control.type === 'file');
     const stored = controls.find(control => control !== file);
@@ -35,6 +38,7 @@
     action.type = 'button';
     action.className = 'secondary';
     const status = node('p');
+    status.className = 'work-status';
     status.setAttribute('role','status');
     const info = node('div');
     box.append(action,status,info);
@@ -44,6 +48,13 @@
     let sequence = 0;
     let lastVersion = '';
     let lastFile = null;
+
+    function setBusy(busy) {
+      action.disabled = busy;
+      status.classList.toggle('is-active', busy);
+      if (busy) info.setAttribute('aria-busy', 'true');
+      else info.removeAttribute('aria-busy');
+    }
 
     function show(job, run) {
       info.replaceChildren();
@@ -93,7 +104,6 @@
       for (const warning of job.warnings) info.append(node('p',warning));
       if (job.status !== 'ready') return;
       if (job.missing.length) info.append(node('p','Da completare: ' + job.missing.join(', ') + '.'));
-      if (displayOnly) return;
       if (readingId && confirm) {
         const complete = job.rows.filter(row => Object.keys(job.columns).every(key => key in row)).length;
         if (complete) {
@@ -167,7 +177,7 @@
         return;
       }
       status.textContent = 'Acquisizione del PDF…';
-      action.disabled = true;
+      setBusy(true);
       try {
         let version = existing || lastVersion;
         if (selected) {
@@ -189,10 +199,16 @@
         data.append('profile',profile);
         if (retry) data.append('retry','1');
         let job = await api(urlFor(version),data);
-        for (let count = 0; count < 75 && ['queued','running'].includes(job.status); count += 1) {
+        if (displayOnly && run === sequence) {
+          window.location.reload();
+          return;
+        }
+        for (let count = 0; ['queued','running'].includes(job.status); count += 1) {
           if (run !== sequence) return;
-          status.textContent = job.status === 'queued' ? 'Lettura in coda…' : 'Il PDF è in lettura…';
-          await new Promise(resolve => setTimeout(resolve,2000));
+          const message = job.status === 'queued' ? 'Lettura del PDF in coda…' : 'Lettura del PDF in corso…';
+          if (status.textContent !== message) status.textContent = message;
+          await new Promise(resolve => setTimeout(resolve,count < 20 ? 2000 : 5000));
+          if (run !== sequence) return;
           job = await api(urlFor(version)+'?'+params);
         }
         if (run !== sequence) return;
@@ -201,7 +217,7 @@
       } catch (error) {
         if (run === sequence) status.textContent = error.message;
       } finally {
-        if (run === sequence) action.disabled = false;
+        if (run === sequence) setBusy(false);
       }
     }
 
@@ -211,7 +227,7 @@
       resetConfirmation();
       lastFile = null;
       lastVersion = '';
-      action.disabled = false;
+      setBusy(false);
       status.textContent = '';
       info.replaceChildren();
       if (reuse && stored && file.files.length) stored.value = '';
@@ -220,7 +236,7 @@
     if (stored?.tagName === 'SELECT') stored.addEventListener('change',() => {
       sequence += 1;
       resetConfirmation();
-      action.disabled = false;
+      setBusy(false);
       status.textContent = '';
       info.replaceChildren();
       if (reuse) {
@@ -232,7 +248,11 @@
     });
   }
 
-  for (const form of document.forms) {
-    if (form.querySelector('[data-document-profile]')) enable(form);
+  function enableReadings(root) {
+    for (const form of root.querySelectorAll('form')) {
+      if (form.querySelector('[data-document-profile]')) enable(form);
+    }
   }
+  enableReadings(document);
+  document.addEventListener('shub:job-updated', event => enableReadings(event.detail));
 })();

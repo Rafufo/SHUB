@@ -49,7 +49,7 @@
     <a id="mail-provider-help" target="_blank" rel="noopener noreferrer" hidden>Istruzioni del gestore</a>
     <div id="mail-autoconfig-password">{{ auto_form.password.as_field_group }}</div>
     {% if mail_account %}<p>Per la casella già collegata puoi usare la password salvata.</p>{% endif %}
-    <button name="action" value="connect_auto">Collega casella</button>
+    <button name="action" value="connect_auto" data-wait-label="Verifica della connessione alla casella…">Collega casella</button>
   </form>
 </details>
 <details {% if editing_mail and error %}open{% endif %}>
@@ -58,12 +58,12 @@
   {% csrf_token %}
   <p>Usa i dati per la posta in uscita forniti dal gestore della tua casella.</p>
   {{ smtp_form.as_div }}
-  <button name="action" value="connect_mail">Salva e collega</button>
+  <button name="action" value="connect_mail" data-wait-label="Verifica della connessione alla casella…">Salva e collega</button>
 </form>
 {% if mail_mode == 'own' and data.sender_email %}
 <form method="post">
   {% csrf_token %}
-  <button class="secondary" name="action" value="test_mail">Invia prova a {{ data.sender_email }}</button>
+  <button class="secondary" name="action" value="test_mail" data-wait-label="Invio del messaggio di prova…">Invia prova a {{ data.sender_email }}</button>
 </form>
 {% endif %}
 </details>

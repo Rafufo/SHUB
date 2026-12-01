@@ -7,9 +7,9 @@
 {% csrf_token %}<input type="hidden" data-document-profile="archive" value="{{ version.pk }}">
 </form>{% endif %}
 {% for job,label,columns,rows in readings %}
-<section class="panel">
-<h2>{{ label }}</h2><p>{{ job.get_status_display }}</p>
-{% if job.status == 'queued' or job.status == 'running' %}<p><a href="{{ request.path }}">Aggiorna stato</a></p>{% endif %}
+<section class="panel" id="reading-{{ job.pk }}" data-job-state="{{ job.status }}" tabindex="-1">
+<h2>{{ label }}</h2>
+{% include 'core/_job_progress.html' with state=job.status label=job.get_status_display message="Lettura del PDF" %}
 {% if job.error %}<p role="alert">{{ job.error }}</p>{% endif %}
 {% if editable and job.status == 'failed' %}<form data-document-reading-only>
 {% csrf_token %}<input type="hidden" data-document-profile="{{ job.profile }}" value="{{ version.pk }}">
