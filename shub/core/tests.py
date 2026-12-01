@@ -1,3 +1,6 @@
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
 from django.test import SimpleTestCase, TestCase, Client
 from django.contrib.auth import get_user_model
 from .models import Organization, Membership, AuditEvent
@@ -59,6 +62,30 @@ class OrganizationAccessTests(TestCase):
         self.outsider.save()
         self.client.force_login(self.outsider)
         self.assertEqual(self.client.get(self.url).status_code, 404)
+
+    def test_unlinked_accounting_is_visible_only_to_active_members(self):
+        root = f'/organizations/{self.org.pk}/'
+        api = f'/api{root}fatture/'
+        with TemporaryDirectory() as directory, patch.dict('os.environ', {'SHUB_ACCOUNTING_CONFIG_DIR': directory}):
+            self.client.force_login(self.owner)
+            for path in ('fatture/', 'tesoreria/', 'contabilita/', 'soci/'):
+                with self.subTest(path=path):
+                    page = self.client.get(root + path)
+                    self.assertContains(page, 'Registro contabile da collegare')
+                    self.assertIn('no-store', page['Cache-Control'])
+            response = self.client.get(api)
+            self.assertEqual(response.status_code, 409)
+            self.assertEqual(response.json()['code'], 'accounting_unlinked')
+            Membership.objects.filter(user=self.owner, organization=self.org).update(role='viewer')
+            self.assertEqual(self.client.post(api, {}, content_type='application/json').status_code, 403)
+            self.client.force_login(self.outsider)
+            self.assertEqual(self.client.get(root + 'fatture/').status_code, 404)
+            self.assertEqual(self.client.get(api).status_code, 404)
+
+    def test_absent_governance_detail_is_not_a_server_error(self):
+        self.client.force_login(self.owner)
+        root = f'/organizations/{self.org.pk}/organi/'
+        self.assertEqual(self.client.get(root + '0/variazioni/0/').status_code, 404)
 
     def test_creation_assigns_owner_atomically_and_ignores_supplied_user(self):
         self.client.force_login(self.outsider)

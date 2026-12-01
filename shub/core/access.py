@@ -1,6 +1,14 @@
 from functools import wraps
 from django.http import JsonResponse, Http404
+from django.shortcuts import render
+from django.utils.cache import add_never_cache_headers
 from .models import Membership
+
+
+class AccountingNotLinked(Http404):
+    def __init__(self, organization_id):
+        self.organization_id = str(organization_id)
+        super().__init__('Registro contabile da collegare.')
 
 
 def session_required(view):
@@ -8,7 +16,21 @@ def session_required(view):
     def wrapped(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return JsonResponse({'error': 'Accesso richiesto.'}, status=401)
-        return view(request, *args, **kwargs)
+        try:
+            return view(request, *args, **kwargs)
+        except AccountingNotLinked as exc:
+            member = getattr(request, 'organization_membership', None)
+            if not member or str(member.organization_id) != exc.organization_id:
+                raise
+            if request.path.startswith('/api/'):
+                response = JsonResponse({'error': str(exc), 'code': 'accounting_unlinked'}, status=409)
+            else:
+                status = 200 if request.method in ('GET', 'HEAD') else 409
+                response = render(request, 'core/accounting_unlinked.html', {
+                    'org': member.organization, 'owner': member.role == 'owner',
+                }, status=status)
+            add_never_cache_headers(response)
+            return response
     return wrapped
 
 

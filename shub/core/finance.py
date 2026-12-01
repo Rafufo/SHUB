@@ -16,7 +16,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.cache import never_cache
-from .access import session_required, membership_for
+from .access import AccountingNotLinked, session_required, membership_for
 from .models import DocumentReading, SalesXmlProfile
 from django import forms
 
@@ -51,7 +51,7 @@ def binding(org):
         try:
             data = json.loads((root / f'{identifier}.json').read_text(encoding='utf-8-sig'))
         except FileNotFoundError:
-            raise Http404 from None
+            raise AccountingNotLinked(org) from None
         except (OSError, ValueError) as exc:
             raise ValueError('Configurazione contabile non leggibile.') from exc
         if not isinstance(data, dict) or data.get('organization') != str(identifier):
@@ -68,14 +68,14 @@ def binding(org):
             raise ValueError('Configura un archivio contabile dedicato e un utente con accesso limitato.')
         return {'host':host,'port':port,'user':user,'password':password,'database':data['database']}
     if not settings.DEBUG:
-        raise Http404
+        raise AccountingNotLinked(org)
     root = settings.BASE_DIR.parent/'.dev/fiscal-lab'
     for path in [root/'books'/f'{org}.json', root/'connection.json']:
         if path.is_file():
             data=json.loads(path.read_text(encoding='utf8'))
             if str(org)==data['organization']:
                 return data
-    raise Http404
+    raise AccountingNotLinked(org)
 
 
 def php_binary():
@@ -168,6 +168,8 @@ def setup_page(request, org, error=''):
 @session_required
 def api(request, organization_id):
     member = membership_for(request, organization_id)
+    if request.method == 'POST' and member.role not in ('owner', 'editor'):
+        return JsonResponse({'error':'Ruolo di sola lettura.'},status=403)
     config = binding(organization_id)
     if request.method == 'GET':
         cmd = {'action':'original_xml' if request.GET.get('original')=='1' else 'detail','id':request.GET['id']} if 'id' in request.GET else {'action':'catalog'}
@@ -179,8 +181,6 @@ def api(request, organization_id):
         if 'gifts' in request.GET: cmd={'action':'gifts','year':request.GET['gifts']}
         if 'fees' in request.GET: cmd={'action':'fees','year':request.GET['fees']}
     else:
-        if member.role not in ('owner','editor'):
-            return JsonResponse({'error':'Ruolo di sola lettura.'},status=403)
         try:
             cmd = json.loads(request.body)
         except (ValueError,UnicodeError):

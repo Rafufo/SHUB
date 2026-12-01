@@ -191,10 +191,10 @@ def governance(request, organization_id, body_id=None, change_id=None):
     if request.method=='POST' and not owner:
         return HttpResponseForbidden()
     bodies=GovernanceBody.objects.filter(organization=org).order_by('name')
-    body=get_object_or_404(bodies,pk=body_id) if body_id else None
+    body=get_object_or_404(bodies,pk=body_id) if body_id is not None else None
     mandate_rows=GovernanceMandate.objects.filter(body=body).order_by('-starts','name') if body else GovernanceMandate.objects.none()
     changes=GovernanceChange.objects.filter(mandate__body=body).select_related('mandate','resolution__assembly','act')
-    change=get_object_or_404(changes,pk=change_id,due__isnull=False) if body and change_id else None
+    change=get_object_or_404(changes,pk=change_id,due__isnull=False) if change_id is not None else None
     if change and request.method=='GET' and request.GET.get('export')=='csv':
         if not owner:
             return HttpResponseForbidden()

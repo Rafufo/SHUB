@@ -16,7 +16,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from .access import membership_for, session_required
+from .access import AccountingNotLinked, membership_for, session_required
 from .agenda import csv_cell
 from .annual_projection import fingerprint
 from .closing_adjustments import check_owner
@@ -88,6 +88,8 @@ def members(request, organization_id):
     error, status = '', 200
     try:
         data = register(member)
+    except AccountingNotLinked:
+        raise
     except (Http404,ValueError,OSError,TimeoutExpired):
         return render(request,'core/operations_unavailable.html',{'org':org},status=503)
     revision = fingerprint(data)

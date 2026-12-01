@@ -1,12 +1,11 @@
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase, override_settings
+from django.test import Client, TestCase
 from .models import AuditEvent, Membership, Organization
 from .team import team_digest, members_of
 
 User = get_user_model()
 
 
-@override_settings(ROOT_URLCONF='core.team_urls')
 class TeamManagement(TestCase):
     def setUp(self):
         self.org = Organization.objects.create(name='Ente team')

@@ -177,11 +177,17 @@ def annual_deposit(request, organization_id):
     member = membership_for(request, organization_id)
     org = member.organization
     owner = member.role == 'owner'
-    raw = request.GET.get('year', str(timezone.localdate().year - 1))
+    raw = request.GET.get('year', str(max(2026, timezone.localdate().year - 1)))
     if len(raw) != 4 or not raw.isascii() or not raw.isdigit() or not 2026 <= int(raw) <= 9998:
         return HttpResponseBadRequest('Esercizio non valido.')
     year = int(raw)
-    filing = get_object_or_404(AnnualFiling, organization=org, year=year, approval_date__isnull=False)
+    if request.method == 'POST' and not owner:
+        return HttpResponseForbidden()
+    filing = AnnualFiling.objects.filter(organization=org, year=year, approval_date__isnull=False).first()
+    if not filing:
+        if request.method == 'POST' or any(key in request.GET for key in ('zip', 'ricevuta')):
+            raise Http404
+        return render(request, 'core/annual_deposit.html', {'org': org, 'year': year})
     packages = AnnualDepositPackage.objects.filter(filing=filing).defer('archive').order_by('-pk')
     events = AnnualDepositEvent.objects.filter(package__filing=filing).defer('receipt').select_related('package').order_by('-pk')
     if request.method == 'GET' and 'zip' in request.GET:
@@ -208,8 +214,6 @@ def annual_deposit(request, organization_id):
     outcome_form = OutcomeForm(request.POST if action == 'outcome' else None, request.FILES if action == 'outcome' else None)
     error = ''
     if request.method == 'POST':
-        if not owner:
-            return HttpResponseForbidden()
         try:
             with transaction.atomic():
                 Organization.objects.select_for_update().get(pk=org.pk)

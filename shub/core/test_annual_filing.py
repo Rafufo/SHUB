@@ -52,6 +52,15 @@ class AnnualFilingTests(TestCase):
             self.assertEqual(self.client.get(self.url + '&file=bilancio').status_code, 404)
             self.assertFalse(AnnualFiling.objects.filter(organization=self.org).exists())
 
+    def test_runts_bundle_opens_before_approval_in_the_first_supported_year(self):
+        url = self.url.replace('pratica/', 'deposito/').split('?')[0]
+        with patch('core.annual_deposit.timezone.localdate', return_value=date(2026, 12, 1)):
+            page = self.client.get(url)
+            self.assertContains(page, 'Fascicolo RUNTS 2026')
+            self.assertContains(page, 'Bilancio in attesa di approvazione')
+            self.assertContains(page, f'href="{self.url}"')
+            self.assertEqual(self.client.get(url + '?year=2026&zip=1').status_code, 404)
+
     def test_native_statement_minutes_and_receipt(self):
         self.assertEqual(self.generate().status_code, 302)
         report = AnnualFiling.objects.get()

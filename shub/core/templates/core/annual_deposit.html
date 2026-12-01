@@ -4,6 +4,11 @@
 <main>
 
 <h1>Fascicolo RUNTS {{ year|stringformat:'s' }}</h1>
+{% if not filing %}
+<section class="panel"><h2>Bilancio in attesa di approvazione</h2>
+<p>Il fascicolo si può preparare dopo aver registrato l’approvazione del bilancio dell’esercizio.</p>
+<p><a href="{% url 'annual-filing' org.pk %}?year={{ year|stringformat:'s' }}">Apri il bilancio annuale</a></p></section>
+{% else %}
 <p>Bilancio approvato il {{ filing.approval_date|date:'d/m/Y' }}. Termine ordinario del deposito {{ deadline|date:'d/m/Y' }}.</p>
 {% if error %}<p class="warning" role="alert">{{ error }} <a href="?year={{ year|stringformat:'s' }}">Ricarica fascicolo</a></p>{% endif %}
 {% if filing.filing_date %}<p class="warning" role="status">Deposito registrato il {{ filing.filing_date|date:'d/m/Y' }} · {{ filing.protocol }}.</p>{% endif %}
@@ -24,4 +29,5 @@
 <label>Versione effettivamente inviata<select name="package" required><option value="">Scegli</option>{% for package in packages %}<option value="{{ package.pk|stringformat:'s' }}"{% if request.POST.package == package.pk|stringformat:'s' %} selected{% endif %}>{{ package.pk }} · {{ package.created_at|date:'d/m/Y H:i' }}</option>{% endfor %}</select></label>
 {{ outcome_form.as_div }}<button name="action" value="outcome">Registra esito</button></form></details>{% endif %}</section>
 <section class="panel"><h2>Storico degli esiti</h2><ul>{% for event in events %}<li>{{ event.effective_on|date:'d/m/Y' }} · {% if event.outcome == 'deposited' %}Deposito eseguito{% else %}Respinto o da integrare{% endif %} · {{ event.protocol }} · Versione {{ event.package_id }}{% if event.note %} · {{ event.note }}{% endif %} · <a href="?year={{ year|stringformat:'s' }}&amp;ricevuta={{ event.pk|stringformat:'s' }}">Scarica ricevuta</a></li>{% empty %}<li>Nessun esito registrato.</li>{% endfor %}</ul></section>
+{% endif %}
 </main></div></body></html>

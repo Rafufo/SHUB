@@ -1,0 +1,9 @@
+{% extends 'core/operations_base.html' %}
+{% block title %}Registro contabile da collegare{% endblock %}
+{% block body %}
+<h1>Registro contabile da collegare</h1>
+<section class="panel">
+  <p>Questa sezione usa il registro di {{ org.name }}. Dopo il collegamento sarà possibile consultare le scritture e usare le funzioni contabili.</p>
+  {% if owner %}<p><a href="{% url 'organization-settings' org.pk %}">Apri i dati dell’ente</a></p>{% endif %}
+</section>
+{% endblock %}

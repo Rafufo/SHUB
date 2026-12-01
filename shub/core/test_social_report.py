@@ -3,29 +3,17 @@ from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.db import connection
-from django.test import Client, TestCase, override_settings
-from django.urls import path
+from django.test import Client, TestCase
 
 from .models import (AuditEvent, CulturalProject, Document, DocumentVersion, VolunteerClaim, VolunteerExpense, VolunteerPolicy, ETSProfileVersion, Membership, Organization,
                      PersonnelBatch, PersonnelLine, ProjectObservation, PublicBenefit, Volunteer)
 from .social_models import SocialReport
-from .social_report import ITEMS, social_report
+from .social_report import ITEMS
 
-urlpatterns = [path('organizations/<uuid:organization_id>/contabilita/rendiconto/sociale/', social_report)]
 User = get_user_model()
 
 
-@override_settings(ROOT_URLCONF='core.test_social_report')
 class SocialReportJourney(TestCase):
-    @classmethod
-    def setUpClass(cls):
-        # Fino all'integrazione della migrazione la tabella viene creata solo nel database di test.
-        if SocialReport._meta.db_table not in connection.introspection.table_names():
-            with connection.schema_editor() as editor:
-                editor.create_model(SocialReport)
-        super().setUpClass()
-
     def setUp(self):
         self.org = Organization.objects.create(name='Museo civico ETS')
         self.other = Organization.objects.create(name='Altro ente')
