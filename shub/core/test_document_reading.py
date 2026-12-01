@@ -150,6 +150,66 @@ class DocumentReadingTests(TestCase):
         self.assertEqual(result['runts_status']['value'],'registered')
         self.assertEqual(result['registered_on']['value'],'2026-11-15')
 
+    def test_runts_detail_uses_current_registration_and_not_previous_register(self):
+        layout = '''Ricerca enti > Circolo di prova
+Repertorio: 74949 —Codice fiscale: 01234567890
+Iscritto tramite trasmigrazione per scadenza dei termini il 07/11/2022
+Iscritto nella sezione in data 07/11/2022
+
+Dati registro di provenienza
+Data prima iscrizione 31/07/2020
+Numero registrazione 259
+Ufficio/registro REGISTRO NAZIONALE APS
+
+Dati ente
+Sezione ASSOCIAZIONI DI PROMOZIONE
+SOCIALE
+Iscrizione come rete associativa No
+'''
+        page = {'page': 1, 'text': ' '.join(layout.split()), 'layout': layout, 'origin': 'ocr'}
+        with patch('core.document_reading.model_chat') as chat:
+            fields = structure('organization_ets', [page], self.model)['fields']
+        chat.assert_not_called()
+        self.assertEqual({key: field['value'] for key, field in fields.items()}, {
+            'registration':'74949', 'registered_on':'2022-11-07', 'runts_status':'registered', 'section':'aps',
+        })
+        self.assertIn('Iscritto nella sezione', fields['registered_on']['quote'])
+
+    def test_tax_certificate_reads_the_entity_and_flags_unreadable_letters(self):
+        self.assertEqual(self.upload('organization').status_code,201)
+        job = DocumentReading.objects.get()
+        layout = '''CERTIFICATO DI ATTRIBUZIONE DEL CODICE FISCALE
+[CODICE FISCALE [NATURA GIURIDICA
+01234567890 12 - ASSOCIAZIONI NON RICONOSCIUTE
+DENOMINAZIONE CIRCOLO ALF?
+TIPO ATTIVITÀ
+949990 - ATTIVITÀ ASSOCIATIVE
+DOMICILIO FISCALE: INDIRIZZO
+VIA ROMA 6
+CAP. COMUNE PROV.
+80100 NAPOLI NA
+DATI RELATIVI AL RAPPRESENTANTE
+CODICE FISCALE CODICE CARICA
+RSSMRA80A01H501U 1
+COGNOME E NOME OVVERO DENOMINAZIONE MARIO ROSSI
+'''
+        page = {'page': 2, 'text': ' '.join(layout.split()), 'layout': layout, 'origin': 'ocr'}
+        with (patch('core.document_reading.read_pdf', return_value=([page], [])) as read_pdf,
+              patch('core.document_reading.agent_config', return_value=None)):
+            run_reading(job.pk)
+        self.assertTrue(read_pdf.call_args.kwargs['structured'])
+        job.refresh_from_db()
+        self.assertEqual(job.status, 'ready')
+        self.assertEqual({key: field['value'] for key, field in job.result['fields'].items()}, {
+            'name':'CIRCOLO ALF?', 'tax':'01234567890', 'indspe':'VIA ROMA 6',
+            'capspe':'80100', 'citspe':'NAPOLI', 'prospe':'NA',
+        })
+        self.assertIn('carattere illeggibile', job.result['warnings'][0])
+        url = reverse('document-reading-api', args=[self.org.pk, job.version_id])
+        data = self.client.post(url, {'profile':'organization', 'retry':'1'}).json()
+        self.assertEqual(data['status'], 'queued')
+        self.assertEqual(data['fields'], {})
+
     def test_purchase_uses_native_issue_once_and_exposes_original(self):
         self.assertEqual(self.upload('purchase').status_code,201)
         job = DocumentReading.objects.get()

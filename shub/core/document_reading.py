@@ -16,6 +16,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from .access import membership_for, session_required
 from .culture_agents import agent_config, model_chat
 from .models import DocumentReading, DocumentVersion, Membership
+from .organization_documents import registry_fields, valid_organization_name
 from .pdf_text import read_pdf
 from .sdi import bytes_from_archive
 
@@ -91,6 +92,7 @@ AMOUNTS = {'amount','total','quantity','price','vat','award_amount','compensatio
 ORGANIZATION_CODES = {'tax':r'(?:[0-9]{11}|[A-Z0-9]{16})',
     'vat':r'[0-9]{11}','capspe':r'[0-9]{5}','prospe':r'[A-Z]{2}',
     'recipient_code':r'[A-Z0-9]{6,7}','regime':r'RF01'}
+ORGANIZATION_PROFILES = {'organization', 'organization_ets'}
 RUNTS_SECTIONS = {
     'organizzazioni di volontariato':'odv','odv':'odv',
     'associazioni di promozione sociale':'aps','aps':'aps',
@@ -120,6 +122,8 @@ def queue_reading(version, profile, user):
 
 def normalize(key, value, profile=None):
     if profile=='organization':
+        if key == 'name' and not valid_organization_name(value):
+            return ''
         if key in ORGANIZATION_CODES:
             value = value.upper()
             if key=='vat':
@@ -209,6 +213,33 @@ def payroll_row_source(raw, sources):
     return row
 
 
+def structure_registry(profile, pages):
+    candidates = registry_fields(profile, pages)
+    if candidates is None:
+        return None
+    labels = PROFILES[profile][1]
+    sources = {page['page']: page['text'] for page in pages}
+    grouped = {}
+    for key, raw in candidates:
+        item = parsed_field(key, raw, sources, profile)
+        if item:
+            if key in ('section', 'runts_status'):
+                item['display'] = ' '.join(raw['value'].split())
+            grouped.setdefault(key, {}).setdefault(item['value'], {'label': labels[key], **item})
+    accepted, warnings = {}, []
+    for key, values in grouped.items():
+        if len(values) == 1:
+            accepted[key] = next(iter(values.values()))
+        else:
+            warnings.append(f'{labels[key]}: valori diversi nello stesso documento. Verifica il PDF.')
+    if any(char in accepted.get('name', {}).get('value', '') for char in '?�'):
+        warnings.append('La denominazione contiene un carattere illeggibile. Controllala sul documento prima di salvare.')
+    if not accepted:
+        warnings.append('Il documento è stato riconosciuto, ma i campi non sono abbastanza leggibili per compilarli.')
+    return {'fields': accepted, 'rows': [], 'missing': [label for key,label in labels.items() if key not in accepted],
+            'table_warnings': warnings}
+
+
 def structure_organization(profile, pages, config):
     fields = PROFILES[profile][1]
     schema = {'type':'object','properties':{key:{'type':'string'} for key in fields},
@@ -243,8 +274,8 @@ def structure_organization(profile, pages, config):
 
 
 def structure(profile, pages, config):
-    if profile in ('organization','organization_ets'):
-        return structure_organization(profile,pages,config)
+    if profile in ORGANIZATION_PROFILES:
+        return structure_registry(profile,pages) or structure_organization(profile,pages,config)
     fields = PROFILES[profile][1]
     columns = TABLE_FIELDS.get(profile,{})
     sources = {page['page']:page['text'] for page in pages}
@@ -384,7 +415,8 @@ def run_reading(pk):
         if not Membership.objects.filter(organization=job.version.document.organization,user_id=job.author_id,
                 user__is_active=True,active=True,role__in=('owner','editor')).exists():
             raise ValueError('L’operatore non ha più accesso in scrittura a questo ente.')
-        pages, warnings = read_pdf(bytes_from_archive(job.version,settings.DOCUMENT_MAX_BYTES))
+        pages, warnings = read_pdf(bytes_from_archive(job.version,settings.DOCUMENT_MAX_BYTES),
+                                   structured=job.profile in ORGANIZATION_PROFILES)
         if not pages:
             raise ValueError('Nessun testo riconosciuto nel documento.')
         result = {'pages':pages,'warnings':warnings,'fields':{},'rows':[],'missing':list(PROFILES[job.profile][1].values())}
@@ -392,12 +424,14 @@ def run_reading(pk):
         active.update(status='failed',error=str(exc)[:400],updated=timezone.now())
         return
     try:
-        config = agent_config()
-        if not config:
-            raise ValueError('Configura il modello IA locale per compilare i campi.')
-        if config[0].hostname not in ('127.0.0.1','localhost','::1') and os.environ.get('SHUB_DOCUMENT_ALLOW_REMOTE_MODEL')!='1':
-            raise ValueError('Per i documenti caricati è richiesta l’IA locale, salvo abilitazione esplicita nel servizio.')
-        proposal = structure_document(job.profile,pages,config)
+        proposal = structure_registry(job.profile, pages)
+        if proposal is None:
+            config = agent_config()
+            if not config:
+                raise ValueError('Configura il modello IA locale per compilare i campi.')
+            if config[0].hostname not in ('127.0.0.1','localhost','::1') and os.environ.get('SHUB_DOCUMENT_ALLOW_REMOTE_MODEL')!='1':
+                raise ValueError('Per i documenti caricati è richiesta l’IA locale, salvo abilitazione esplicita nel servizio.')
+            proposal = structure_document(job.profile,pages,config)
         result['warnings'].extend(proposal.pop('table_warnings'))
         result.update(proposal)
     except (ValueError, TypeError, KeyError) as exc:
@@ -428,7 +462,12 @@ def reading_api(request, organization_id, version_id):
             return JsonResponse({'error':'Accesso in sola lettura.'},status=403)
         job = queue_reading(version,profile,request.user)
         if request.POST.get('retry')=='1':
-            DocumentReading.objects.filter(pk=job.pk,status='failed').update(status='queued',error='',author=request.user,updated=timezone.now())
+            changes = {'status':'queued','error':'','author':request.user,'updated':timezone.now()}
+            retries = DocumentReading.objects.filter(pk=job.pk)
+            if profile in ORGANIZATION_PROFILES:
+                retries.filter(status__in=('failed', 'ready')).update(result={}, **changes)
+            else:
+                retries.filter(status='failed').update(**changes)
             job.refresh_from_db()
     else:
         job = get_object_or_404(DocumentReading,version=version,profile=profile)
